@@ -41,6 +41,20 @@ const plain = Object.entries(tokens)
 const families = Object.entries(tokens.type.families).map(([key, stack]) => `  --font-${key}: ${stack};`);
 out.push(":root {", ...plain.map((t) => `  --${t.name}: ${t.value};`), ...families, "}");
 
+// Polices embarquées : l'URL est relative à tokens.css, donc fonts/ se copie à côté de lui.
+for (const font of tokens.type.fonts ?? []) {
+  const format = font.file.endsWith(".woff2") ? "woff2" : font.file.endsWith(".woff") ? "woff" : "truetype";
+  out.push(
+    "@font-face {",
+    `  font-family: "${font.family}";`,
+    `  src: url("${font.file}") format("${format}");`,
+    `  font-weight: ${font.weight};`,
+    `  font-style: ${font.style ?? "normal"};`,
+    "  font-display: swap;",
+    "}",
+  );
+}
+
 for (const group of tokens.type.groups) {
   for (const style of group.styles) {
     const family = style.family ?? group.family;

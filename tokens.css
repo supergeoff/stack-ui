@@ -58,6 +58,7 @@
   --button-danger-bg: var(--destructive-surface);
   --button-danger-bg-hover: #fbd2cd;
   --button-danger-text: var(--destructive);
+  --switch-bg-off: var(--gray-500);
   --field-bg: var(--gray-150);
   --field-bg-hover: var(--gray-200);
   --field-bg-focus: var(--gray-0);
@@ -124,6 +125,7 @@
   --button-danger-bg: var(--destructive-surface);
   --button-danger-bg-hover: #ff7b7240;
   --button-danger-text: var(--destructive);
+  --switch-bg-off: var(--gray-500);
   --field-bg: var(--gray-800);
   --field-bg-hover: var(--gray-700);
   --field-bg-focus: var(--gray-900);
@@ -191,6 +193,7 @@
     --button-danger-bg: var(--destructive-surface);
     --button-danger-bg-hover: #ff7b7240;
     --button-danger-text: var(--destructive);
+    --switch-bg-off: var(--gray-500);
     --field-bg: var(--gray-800);
     --field-bg-hover: var(--gray-700);
     --field-bg-focus: var(--gray-900);
@@ -226,12 +229,24 @@
   --control-height: 44px;
   --control-height-sm: 36px;
   --badge-height: 26px;
+  --touch-target: 48px;
+  --icon-tile-size: 36px;
+  --progress-height: 2px;
+  --switch-width: 44px;
+  --switch-height: 24px;
   --opacity-disabled: 0.4;
   --opacity-inactive: 0.55;
   --opacity-retired: 0.78;
   --z-modal: 100;
   --font-sans: Figtree, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+}
+@font-face {
+  font-family: "Figtree";
+  src: url("fonts/Figtree-Variable.ttf") format("truetype");
+  font-weight: 300 900;
+  font-style: normal;
+  font-display: swap;
 }
 .title-page { font-family: var(--font-sans); font-size: 32px; line-height: 1.1; font-weight: 700; letter-spacing: -0.02em; }
 .title-modal { font-family: var(--font-sans); font-size: 22px; line-height: 1.25; font-weight: 700; letter-spacing: -0.01em; }
@@ -243,6 +258,10 @@
 .label { font-family: var(--font-sans); font-size: 14px; line-height: 1.4; font-weight: 600; }
 .caption { font-family: var(--font-sans); font-size: 13px; line-height: 1.45; font-weight: 500; }
 .caption-strong { font-family: var(--font-sans); font-size: 12px; line-height: 1.2; font-weight: 600; }
+.body-sm { font-family: var(--font-sans); font-size: 14px; line-height: 1.45; font-weight: 400; }
+.control-sm { font-family: var(--font-sans); font-size: 13px; line-height: 1.1; font-weight: 600; }
+.row-title { font-family: var(--font-sans); font-size: 15px; line-height: 1.3; font-weight: 500; }
+.micro { font-family: var(--font-sans); font-size: 11px; line-height: 1.2; font-weight: 700; letter-spacing: 0.06em; }
 .overline { font-family: var(--font-sans); font-size: 12px; line-height: 1.2; font-weight: 700; letter-spacing: 0.06em; }
 .wordmark { font-family: var(--font-sans); font-size: 16px; line-height: 1.25; font-weight: 700; letter-spacing: 0.08em; }
 .mono { font-family: var(--font-mono); font-size: 13px; line-height: 1.55; font-weight: 400; }

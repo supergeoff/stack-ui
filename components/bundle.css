@@ -39,10 +39,13 @@ button, input, select, textarea { font: inherit; }
 }
 
 /* Focus clavier : anneau plein de 2 px en `focus`. Les champs ont leur propre règle plus bas. */
-:where(a, .button, .theme-option, .secret-toggle, .check input, .accordion > summary):focus-visible {
+:where(a, .button, .theme-option, .segmented-option, .secret-toggle, .switch, .link, .check input, .accordion > summary):focus-visible {
   outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
+
+/* Variante pour un conteneur qui rogne (`overflow: hidden`) : l'anneau se dessine à l'intérieur du bord. */
+.focus-inset:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
 
 /* ---- App shell -------------------------------------------------------- */
 
@@ -213,16 +216,19 @@ button, input, select, textarea { font: inherit; }
   font-weight: 700;
 }
 
-.theme-toggle {
+.theme-toggle,
+.segmented {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
   gap: 4px;
   padding: 4px;
   border-radius: var(--radius-lg);
   background: var(--muted);
 }
 
-.theme-option {
+.theme-option,
+.segmented-option {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -239,15 +245,18 @@ button, input, select, textarea { font: inherit; }
   transition: background 0.18s cubic-bezier(0.2, 0, 0, 1), color 0.18s cubic-bezier(0.2, 0, 0, 1);
 }
 
-.theme-option:hover { color: var(--foreground); }
+.theme-option:hover,
+.segmented-option:hover { color: var(--foreground); }
 
-.theme-option[aria-pressed="true"] {
+.theme-option[aria-pressed="true"],
+.segmented-option[aria-pressed="true"] {
   background: var(--card);
   color: var(--foreground);
   box-shadow: var(--shadow-pressed);
 }
 
-.theme-option svg { display: block; width: 15px; height: 15px; }
+.theme-option svg,
+.segmented-option svg { display: block; width: 15px; height: 15px; }
 
 /* ---- Buttons ---------------------------------------------------------- */
 
@@ -291,6 +300,12 @@ button, input, select, textarea { font: inherit; }
 
 .button-small { min-height: var(--control-height-sm); padding: 6px 14px; font-size: 13px; }
 .button-pill { border-radius: var(--radius-pill); }
+
+/* Sur écran tactile, un bouton compact garde une zone de `touch-target` sans grossir. */
+@media (pointer: coarse) {
+  .button-small { position: relative; }
+  .button-small::after { content: ""; position: absolute; inset: calc((var(--control-height-sm) - var(--touch-target)) / 2) 0; }
+}
 
 /* ---- Fields ----------------------------------------------------------- */
 
@@ -517,6 +532,8 @@ textarea.input { resize: vertical; }
   background: currentColor;
 }
 
+.badge-dot-hollow::before { background: transparent; box-shadow: inset 0 0 0 1.5px currentColor; }
+
 .badge-list { display: flex; flex-wrap: wrap; gap: var(--space-8); }
 
 .notice {
@@ -548,6 +565,9 @@ textarea.input { resize: vertical; }
   text-transform: uppercase;
 }
 
+.notice-icon { flex: 0 0 18px; width: 18px; height: 18px; }
+.notice-action { flex: 0 0 auto; align-self: center; margin-left: auto; }
+
 .notice-success .notice-label { color: var(--success); }
 .notice-warning .notice-label { color: var(--warning); }
 .notice-destructive .notice-label { color: var(--destructive); }
@@ -560,6 +580,28 @@ textarea.input { resize: vertical; }
   color: var(--muted-foreground);
   text-align: center;
 }
+
+.section-title {
+  padding: 0 var(--space-4);
+  color: var(--muted-foreground);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--foreground);
+  cursor: pointer;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.link:hover { text-decoration-thickness: 2px; }
 
 .code {
   padding: 2px 6px;
@@ -624,6 +666,85 @@ textarea.input { resize: vertical; }
 
 .list-row-grid > * { min-width: 0; }
 .list-cell { display: grid; gap: var(--space-4); justify-items: start; font-size: 13px; }
+
+/* Rangées groupées dans une seule carte, séparées par un trait. */
+.list-group {
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
+  background: var(--card);
+  box-shadow: var(--shadow-sm);
+}
+
+.list-group > .list-row {
+  flex-wrap: nowrap;
+  padding: var(--space-12) var(--space-16);
+  border: 0;
+  border-top: 1px solid var(--border);
+  border-radius: 0;
+}
+
+.list-group > .list-row:first-child { border-top: 0; }
+.list-row.is-selected { background: var(--accent); }
+.list-row-main { display: flex; flex: 1 1 auto; align-items: center; gap: var(--space-12); min-width: 0; }
+.list-row-text { display: grid; gap: 2px; min-width: 0; }
+.list-row-title { overflow: hidden; font-size: 15px; font-weight: 500; line-height: 1.3; text-overflow: ellipsis; white-space: nowrap; }
+.list-row-sub { color: var(--muted-foreground); font-size: 13px; line-height: 1.4; }
+.list-row-sub-mono { font-family: var(--font-mono); font-size: 12px; }
+
+/* ---- Icon tile, progress, switch ------------------------------------- */
+
+.icon-tile {
+  display: grid;
+  place-items: center;
+  flex: 0 0 var(--icon-tile-size);
+  width: var(--icon-tile-size);
+  height: var(--icon-tile-size);
+  border-radius: var(--radius-md);
+  background: var(--muted);
+  color: var(--foreground);
+}
+
+.icon-tile svg, .icon-tile img { display: block; width: 18px; height: 18px; }
+.icon-tile-dashed { border: 1px dashed var(--border); background: transparent; color: var(--muted-foreground); }
+
+/* Poser --value (0 à 100) sur .progress et role="progressbar" avec aria-valuenow. */
+.progress { display: grid; gap: var(--space-6); }
+.progress-label { color: var(--muted-foreground); font-size: 13px; font-weight: 500; line-height: 1.45; }
+.progress-track { height: var(--progress-height); overflow: hidden; border-radius: var(--radius-pill); background: var(--border); }
+.progress-fill { width: calc(var(--value, 0) * 1%); height: 100%; border-radius: inherit; background: var(--primary); transition: width 0.18s cubic-bezier(0.2, 0, 0, 1); }
+
+.switch {
+  position: relative;
+  flex: 0 0 auto;
+  width: var(--switch-width);
+  height: var(--switch-height);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--switch-bg-off);
+  cursor: pointer;
+  transition: background 0.18s cubic-bezier(0.2, 0, 0, 1);
+}
+
+.switch::before {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 18px;
+  height: 18px;
+  border-radius: var(--radius-pill);
+  background: var(--card);
+  box-shadow: var(--shadow-pressed);
+  transition: transform 0.18s cubic-bezier(0.2, 0, 0, 1);
+}
+
+/* Zone tactile de `touch-target` sans agrandir le contrôle. */
+.switch::after { content: ""; position: absolute; inset: calc((var(--switch-height) - var(--touch-target)) / 2) -4px; }
+.switch[aria-checked="true"] { background: var(--primary); }
+.switch[aria-checked="true"]::before { transform: translateX(20px); }
+.switch:disabled { pointer-events: none; opacity: var(--opacity-disabled); }
 
 /* ---- Accordion -------------------------------------------------------- */
 
