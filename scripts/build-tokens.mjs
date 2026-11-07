@@ -12,6 +12,10 @@ const [first, ...others] = tokens.color.themes.map((t) => t.id);
 const resolve = (v) => v.replace(/^\{(.+)\}$/, "var(--$1)");
 const pick = (value, theme) => resolve(typeof value === "string" ? value : value[theme] ?? value[first]);
 const decl = (list, theme, indent = "  ") => list.map((t) => `${indent}--${t.name}: ${pick(t.value, theme)};`);
+// Un jeton dont la valeur est une chaîne brute (une primitive) ne change pas d'un thème à l'autre :
+// il n'est déclaré qu'une fois, dans le premier bloc. Les alias et les valeurs par thème sont redéclarés
+// dans chaque bloc, pour qu'un sous-arbre avec son propre data-theme se résolve bien.
+const themed = (list) => list.filter((t) => typeof t.value !== "string" || t.value.startsWith("{"));
 const shadows = tokens.shadow?.tokens ?? [];
 
 const out = [`/* ${tokens.name} - generated from tokens.json */`];
@@ -19,7 +23,7 @@ const out = [`/* ${tokens.name} - generated from tokens.json */`];
 out.push(`:root, [data-theme="${first}"] {`, `  color-scheme: ${first};`, ...decl(tokens.color.tokens, first), ...decl(shadows, first), "}");
 
 for (const theme of others) {
-  out.push(`[data-theme="${theme}"] {`, `  color-scheme: ${theme};`, ...decl(tokens.color.tokens, theme), ...decl(shadows, theme), "}");
+  out.push(`[data-theme="${theme}"] {`, `  color-scheme: ${theme};`, ...decl(themed(tokens.color.tokens), theme), ...decl(shadows, theme), "}");
 }
 
 // Réglage du système : appliqué seulement si aucun thème n'est forcé sur <html>.
@@ -28,7 +32,7 @@ if (others.includes("dark")) {
     "@media (prefers-color-scheme: dark) {",
     "  :root:not([data-theme]) {",
     "    color-scheme: dark;",
-    ...decl(tokens.color.tokens, "dark", "    "),
+    ...decl(themed(tokens.color.tokens), "dark", "    "),
     ...decl(shadows, "dark", "    "),
     "  }",
     "}",
