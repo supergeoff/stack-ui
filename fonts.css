@@ -1,0 +1,6 @@
+/*
+ * Charge Figtree depuis Google Fonts, graisses 400, 500, 600 et 700.
+ * Pour une page dont la politique de sécurité interdit les ressources externes, remplacer ce fichier
+ * par des @font-face qui pointent vers des fichiers woff2 servis par l'outil lui-même.
+ */
+@import url("https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap");
