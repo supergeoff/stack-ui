@@ -905,6 +905,8 @@ textarea.input { resize: vertical; }
   .sidebar-footer { margin-top: var(--space-4); }
   .content { padding: var(--space-32) var(--space-20) var(--space-40); }
   .page-header, .card-header, .item-card-header { flex-direction: column; }
+  /* En colonne, la base de 240px deviendrait une hauteur. */
+  .item-card-header > :first-child { flex-basis: auto; }
   .page-title { font-size: 26px; }
   .grid-2, .form-row, .list-row-grid { grid-template-columns: 1fr; }
   .editor-split { grid-template-columns: 1fr; grid-template-rows: repeat(2, minmax(0, 1fr)); min-height: 900px; }
