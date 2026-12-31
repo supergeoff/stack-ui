@@ -541,7 +541,7 @@ textarea.input { resize: vertical; }
   min-height: var(--badge-height);
   padding: 3px 10px;
   border-radius: var(--radius-pill);
-  background: var(--muted);
+  background: var(--badge-bg);
   color: var(--muted-foreground);
   font-size: 12px;
   font-weight: 600;

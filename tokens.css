@@ -62,6 +62,7 @@
   --field-bg: var(--gray-150);
   --field-bg-hover: var(--gray-200);
   --field-bg-focus: var(--gray-0);
+  --badge-bg: #0b0b0b0f;
   --shadow-sm: 0 1px 2px rgba(11, 11, 11, 0.06), 0 1px 1px rgba(11, 11, 11, 0.04);
   --shadow-pressed: 0 1px 3px rgba(11, 11, 11, 0.16);
   --shadow-modal: 0 24px 48px -12px rgba(11, 11, 11, 0.28);
@@ -102,6 +103,7 @@
   --field-bg: var(--gray-800);
   --field-bg-hover: var(--gray-700);
   --field-bg-focus: var(--gray-900);
+  --badge-bg: #ffffff0d;
   --shadow-sm: none;
   --shadow-pressed: 0 1px 3px rgba(0, 0, 0, 0.5);
   --shadow-modal: 0 24px 48px -12px rgba(0, 0, 0, 0.7);
@@ -143,6 +145,7 @@
     --field-bg: var(--gray-800);
     --field-bg-hover: var(--gray-700);
     --field-bg-focus: var(--gray-900);
+    --badge-bg: #ffffff0d;
     --shadow-sm: none;
     --shadow-pressed: 0 1px 3px rgba(0, 0, 0, 0.5);
     --shadow-modal: 0 24px 48px -12px rgba(0, 0, 0, 0.7);
