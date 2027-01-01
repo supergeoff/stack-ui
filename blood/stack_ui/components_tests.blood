@@ -4,7 +4,7 @@ namespace stack_ui
 @derive(Copy, Eq, Show)
 enum Sent { Press, Turn, Pick { at: u64 } }
 
-enum Shown { Button { look: stack_ui.Look, size: stack_ui.Size, enabled: bool }, Switch { on: bool }, Segmented { spread: stack_ui.Spread }, Status, Notice, Rows }
+enum Shown { Button { look: stack_ui.Look, size: stack_ui.Size, enabled: bool }, Switch { on: bool }, Segmented { spread: stack_ui.Spread }, Status, Notice { pad_bottom: Option<f32> }, Rows }
 
 struct Sample { kit: stack_ui.Kit, shown: stack_ui.Shown, label: str, sent: Vec<stack_ui.Sent> }
 
@@ -23,9 +23,9 @@ fn draw(s: stack_ui.Sample, mut v: ui.View<stack_ui.Sent>) {
             .Switch { on } => switch(mut v, s.kit, "it", s.label, on, .Turn)
             .Segmented { spread } => segmented(mut v, s.kit, "it", "Theme", ["Light", "Dark", "System"], .Some(1), |at| .Pick { at }, spread)
             .Status => status(mut v, s.kit, "it", s.label, .Success)
-            .Notice => notice(mut v, s.kit, "it", s.label, .Warning) { mut v =>
+            .Notice { pad_bottom } => notice(mut v, s.kit, "it", s.label, .Warning, { mut v =>
                 button(mut v, s.kit, "fix", "Retry", .Secondary, .Press, .Small)
-            }
+            }, .None, pad_bottom)
             .Rows => {
                 group_title(mut v, s.kit, "group", "Account")
                 list_row(mut v, s.kit, "row", .Some(.Press)) { mut v => row_texts(mut v, s.kit, "texts", s.label, "Detail") }
@@ -190,14 +190,20 @@ test "equal segments share the width" {
 
 test "a notice shows its text and the button under it works" {
     for density in [stack_ui.Density.Compact, stack_ui.Density.Touch] {
-        let s = stage(sample_kit(density), .Notice)
+        let s = stage(sample_kit(density), .Notice { pad_bottom: .None })
         assert named(s, "Save").role == TEXT
         assert pressed(mut s, "Retry") == [stack_ui.Sent.Press]
     }
 }
 
+test "a notice takes the margin it is given under its button" {
+    let usual = painted(stage(sample_kit(.Touch), .Notice { pad_bottom: .None }), LIGHT.warning_surface)[0]
+    let given = painted(stage(sample_kit(.Touch), .Notice { pad_bottom: .Some(8.0) }), LIGHT.warning_surface)[0]
+    assert usual.h - given.h == 6.0
+}
+
 test "a dark surface is painted opaque, composed over its ground" {
-    let notice = stage(sample_kit(.Touch, true), .Notice)
+    let notice = stage(sample_kit(.Touch, true), .Notice { pad_bottom: .None })
     assert painted(notice, over(DARK.warning_surface, DARK.card)).len() == 1u64
     assert painted(notice, DARK.warning_surface).len() == 0u64
     assert painted(stage(sample_kit(.Touch, true), .Status), over(DARK.success_surface, DARK.card)).len() == 1u64
@@ -252,7 +258,7 @@ test "Tab reaches a button with its ring, Enter and Space press it" {
         for size in [stack_ui.Size.Normal, stack_ui.Size.Small] {
             assert tab_stops(stage(sample_kit(density), a_button(size)), 1u64) == [stack_ui.Sent.Press]
         }
-        assert tab_stops(stage(sample_kit(density), .Notice), 1u64) == [stack_ui.Sent.Press]
+        assert tab_stops(stage(sample_kit(density), .Notice { pad_bottom: .None }), 1u64) == [stack_ui.Sent.Press]
     }
 }
 
