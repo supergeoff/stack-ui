@@ -46,9 +46,9 @@ node scripts/check-bleed.mjs /tmp/maquette/tokens.json
 Un projet importe un paquet par Git, avec une étiquette de version. `blood pkg lock` garde le commit et son empreinte dans `package.lock`.
 
 ```blood
-Dep { name: "stack_ui", source: .Git { url: "https://github.com/supergeoff/stack-ui", tag: "v1.0.0", path: "blood/stack_ui" },
+Dep { name: "stack_ui", source: .Git { url: "https://github.com/supergeoff/stack-ui", tag: "v1.0.1", path: "blood/stack_ui" },
     allow_ffi: true, allow_callbacks: ["blood_ui_live_relayout_cb"] }
-Dep { name: "stack_ui_web", source: .Git { url: "https://github.com/supergeoff/stack-ui", tag: "v1.0.0", path: "blood/stack_ui_web" } }
+Dep { name: "stack_ui_web", source: .Git { url: "https://github.com/supergeoff/stack-ui", tag: "v1.0.1", path: "blood/stack_ui_web" } }
 ```
 
 ### Composants natifs : `stack_ui`
@@ -66,7 +66,7 @@ stack_ui.switch(mut v, k, "sound", "Son", sound_on, .ToggleSound)
 - **Composants.** `button`, `switch`, `segmented`, `status`, `notice`, `list_row`, `row_texts`, `divider`, `group_title` et `paragraph`.
 - **Polices.** L'application enregistre Figtree elle-même et donne le numéro de chaque graisse. Une application Android passe l'échelle de police du système à la place de `|size| size`.
 - **Couleurs translucides.** `ui` mélange les couleurs en lumière linéaire, ce qui éclaircit une surface translucide posée sur un fond sombre. Les composants la composent donc avec `stack_ui.over(couleur, fond)`, qui donne la couleur qu'un navigateur affiche. Le fond est `card`, sauf si `ground` en donne un autre.
-- **Anneau de focus.** Blood 0.0.28 dessine l'anneau avec sa propre couleur : le jeton `focus` ne s'y applique pas.
+- **Clavier.** Chaque composant cliquable s'atteint avec Tab, montre son anneau et répond à Entrée et Espace. Blood 0.0.28 dessine l'anneau avec sa propre couleur : le jeton `focus` ne s'y applique pas.
 
 ### Feuille de style : `stack_ui_web`
 

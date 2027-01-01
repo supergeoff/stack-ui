@@ -88,7 +88,8 @@ pub fn list_row<Msg: std.Clone>(mut v: ui.View<Msg>, k: stack_ui.Kit, key: str, 
         .Compact => (color(p.desktop_row_hover), color(p.desktop_row_hover))
         .Touch => (clear, if tap is .Some(_) { color(p.accent) } else { clear })
     }
-    let style = v.style(ui.Style { bg: .Some(clear), hover_bg: .Some(hover), pressed_bg: .Some(pressed), radius: m.row_radius })
+    let style = v.style(ui.Style { bg: .Some(clear), hover_bg: .Some(hover), pressed_bg: .Some(pressed), radius: m.row_radius,
+        focus_for: v.scope_id().child(key) })
     v.row(key, ui.Box { style, w: .Fill, h: .Hug, min_h: m.row_height, align, gap: m.row_gap,
         pad: ui.Insets.xy(m.row_pad_x, pad_y ?? m.row_pad_y) }) { mut v =>
         if move tap is .Some(msg) { v.on_click(move msg) }

@@ -74,6 +74,7 @@ priv fn touch_button<Msg: std.Clone>(mut v: ui.View<Msg>, k: stack_ui.Kit, key: 
     move msg: Msg, size: stack_ui.Size, w: ui.Sizing, enabled: bool) {
     let (height, side, text) = button_measures(k, size)
     let hit = k.measures.hit_height
+    let id = v.scope_id().child(key)
     let outer = v.style(ui.Style { opacity: if enabled { 1.0 } else { OPACITY_DISABLED } })
     // `min_h` and not a fixed height: a label that wraps in a large font makes the face taller.
     v.stack(key, ui.Box { w, min_h: hit, style: outer }) { mut v =>
@@ -81,7 +82,7 @@ priv fn touch_button<Msg: std.Clone>(mut v: ui.View<Msg>, k: stack_ui.Kit, key: 
         v.col("face", ui.Box { h: .Fill, pad: ui.Insets.xy(0.0, (hit - height) / 2.0) }) { mut v =>
             let style = v.style(ui.Style {
                 bg: .Some(color(ink.rest)), pressed_bg: .Some(color(if enabled { ink.pressed } else { ink.rest })),
-                inherit_hover: true, radius: k.measures.control_radius,
+                inherit_hover: true, radius: k.measures.control_radius, focus_for: id,
             })
             v.rect("fill", ui.Box { h: .Fill, style })
         }
@@ -172,7 +173,7 @@ priv fn compact_segmented<Msg: std.Clone>(mut v: ui.View<Msg>, k: stack_ui.Kit, 
                 hover_bg: .Some(color(if on { p.desktop_thumb } else { p.desktop_control_hover })),
                 pressed_bg: .Some(color(if on { p.desktop_thumb } else { p.desktop_control_hover })),
                 color: .Some(color(if on { p.foreground } else { p.muted_foreground })),
-                hover_color: .Some(color(p.foreground)),
+                hover_color: .Some(color(p.foreground)), focus_for: v.scope_id().child(options[i]),
             })
             let option_w: ui.Sizing = if spread is .Fit { .Fixed { pt: v.measure_text(options[i], text) + 28.0 } } else { .Fill }
             v.button_box(options[i], options[i], option_w, .Fill, style, pick(i))

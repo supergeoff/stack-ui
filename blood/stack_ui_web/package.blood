@@ -1,7 +1,7 @@
 /// The style sheet and the font of Stack UI, for a server to send.
 Package {
     name: "stack_ui_web"
-    version: "1.0.0"
+    version: "1.0.1"
     caps: []
     test_caps: [.Fs]
 }
