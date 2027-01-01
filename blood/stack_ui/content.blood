@@ -49,9 +49,10 @@ pub fn status<Msg: std.Clone>(mut v: ui.View<Msg>, k: stack_ui.Kit, key: str, la
     }
 }
 
-/// A message in the page. `more` draws what goes under the text, a button most often.
+/// A message in the page. `more` draws what goes under the text, a button most often. `pad_bottom` replaces the margin
+/// under it, for a button whose target is already taller than its face.
 pub fn notice<Msg: std.Clone>(mut v: ui.View<Msg>, k: stack_ui.Kit, key: str, content: str, tone: stack_ui.Tone,
-    more: |mut ui.View<Msg>| -> (), ground: Option<u32> = .None) {
+    more: |mut ui.View<Msg>| -> (), ground: Option<u32> = .None, pad_bottom: Option<f32> = .None) {
     let p = k.palette
     let m = k.measures
     let under = ground ?? p.card
@@ -63,11 +64,13 @@ pub fn notice<Msg: std.Clone>(mut v: ui.View<Msg>, k: stack_ui.Kit, key: str, co
         .Warning => p.warning_border
         .Danger => p.destructive_border
     }
+    // As in a browser, the background goes under the border.
+    let face = over(surface, under)
     let style = v.style(ui.Style {
-        bg: .Some(color(over(surface, under))), radius: m.notice_radius, border_w: m.notice_border,
-        border: .Some(color(over(edge, under))),
+        bg: .Some(color(face)), radius: m.notice_radius, border_w: m.notice_border, border: .Some(color(over(edge, face))),
     })
-    v.col(key, ui.Box { gap: 6.0, pad: ui.Insets.xy(m.notice_pad_x, m.notice_pad_y), style }) { mut v =>
+    let pad = ui.Insets { left: m.notice_pad_x, top: m.notice_pad_y, right: m.notice_pad_x, bottom: pad_bottom ?? m.notice_pad_y }
+    v.col(key, ui.Box { gap: 6.0, pad, style }) { mut v =>
         let quiet = k.density is .Compact && tone is .Neutral
         paragraph(mut v, "text", content, k.texts.notice, if quiet { p.muted_foreground } else { p.foreground })
         more(mut v)
@@ -88,7 +91,8 @@ pub fn list_row<Msg: std.Clone>(mut v: ui.View<Msg>, k: stack_ui.Kit, key: str, 
         .Compact => (color(p.desktop_row_hover), color(p.desktop_row_hover))
         .Touch => (clear, if tap is .Some(_) { color(p.accent) } else { clear })
     }
-    let style = v.style(ui.Style { bg: .Some(clear), hover_bg: .Some(hover), pressed_bg: .Some(pressed), radius: m.row_radius })
+    let style = v.style(ui.Style { bg: .Some(clear), hover_bg: .Some(hover), pressed_bg: .Some(pressed), radius: m.row_radius,
+        focus_for: v.scope_id().child(key) })
     v.row(key, ui.Box { style, w: .Fill, h: .Hug, min_h: m.row_height, align, gap: m.row_gap,
         pad: ui.Insets.xy(m.row_pad_x, pad_y ?? m.row_pad_y) }) { mut v =>
         if move tap is .Some(msg) { v.on_click(move msg) }

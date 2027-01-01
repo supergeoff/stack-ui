@@ -4,7 +4,7 @@ namespace stack_ui
 @derive(Copy, Eq, Show)
 enum Sent { Press, Turn, Pick { at: u64 } }
 
-enum Shown { Button { look: stack_ui.Look, size: stack_ui.Size, enabled: bool }, Switch { on: bool }, Segmented { spread: stack_ui.Spread }, Status, Notice, Rows }
+enum Shown { Button { look: stack_ui.Look, size: stack_ui.Size, enabled: bool }, Switch { on: bool }, Segmented { spread: stack_ui.Spread }, Status, Notice { pad_bottom: Option<f32> }, Rows }
 
 struct Sample { kit: stack_ui.Kit, shown: stack_ui.Shown, label: str, sent: Vec<stack_ui.Sent> }
 
@@ -23,9 +23,9 @@ fn draw(s: stack_ui.Sample, mut v: ui.View<stack_ui.Sent>) {
             .Switch { on } => switch(mut v, s.kit, "it", s.label, on, .Turn)
             .Segmented { spread } => segmented(mut v, s.kit, "it", "Theme", ["Light", "Dark", "System"], .Some(1), |at| .Pick { at }, spread)
             .Status => status(mut v, s.kit, "it", s.label, .Success)
-            .Notice => notice(mut v, s.kit, "it", s.label, .Warning) { mut v =>
+            .Notice { pad_bottom } => notice(mut v, s.kit, "it", s.label, .Warning, { mut v =>
                 button(mut v, s.kit, "fix", "Retry", .Secondary, .Press, .Small)
-            }
+            }, .None, pad_bottom)
             .Rows => {
                 group_title(mut v, s.kit, "group", "Account")
                 list_row(mut v, s.kit, "row", .Some(.Press)) { mut v => row_texts(mut v, s.kit, "texts", s.label, "Detail") }
@@ -126,6 +126,7 @@ test "a button sends its message once, and nothing when it is disabled" {
             assert named(live, "Save").role == BUTTON
             assert pressed(mut live, "Save") == [stack_ui.Sent.Press]
             let dead = stage(sample_kit(density), a_button(size, false))
+            assert named(dead, "Save").role == BUTTON
             assert (named(dead, "Save").flags & ui.DISABLED) != 0u8
             assert pressed(mut dead, "Save") == []
         }
@@ -190,14 +191,43 @@ test "equal segments share the width" {
 
 test "a notice shows its text and the button under it works" {
     for density in [stack_ui.Density.Compact, stack_ui.Density.Touch] {
-        let s = stage(sample_kit(density), .Notice)
+        let s = stage(sample_kit(density), .Notice { pad_bottom: .None })
         assert named(s, "Save").role == TEXT
         assert pressed(mut s, "Retry") == [stack_ui.Sent.Press]
     }
 }
 
+test "a notice takes the margin it is given under its button" {
+    let usual = painted(stage(sample_kit(.Touch), .Notice { pad_bottom: .None }), LIGHT.warning_surface)[0]
+    let given = painted(stage(sample_kit(.Touch), .Notice { pad_bottom: .Some(8.0) }), LIGHT.warning_surface)[0]
+    assert usual.h - given.h == 6.0
+}
+
+/// The outlines of the last frame that have this color.
+fn outlined(s: stack_ui.Stage, argb: u32) -> u64 {
+    let fb = ui.engine.FrameBuffers.empty()
+    fb.ensure_for(s.scene.slab.v.decl, s.scene.slab.shown)
+    ui.engine.encode_gpu(s.scene.slab.v.decl, s.scene.slab.shown, ui.tokens.Theme.Light, mut fb)
+    let c = color(argb)
+    let want = [c.r, c.g, c.b, c.a]
+    let n: u64 = 0
+    for q in fb.quads {
+        let ink = std.simd.f16x4.to_array(q.second_ink)
+        if for j in 0..4u64 { if (ink[j].to_f32() - want[j]).abs() > 0.004 { break false } } else { true } { n += 1u64 }
+    }
+    n
+}
+
+test "the outline of a notice is composed over its surface" {
+    for dark in [false, true] {
+        let p = palette(dark)
+        let s = stage(sample_kit(.Touch, dark), .Notice { pad_bottom: .None })
+        assert outlined(s, over(p.warning_border, over(p.warning_surface, p.card))) == 1u64
+    }
+}
+
 test "a dark surface is painted opaque, composed over its ground" {
-    let notice = stage(sample_kit(.Touch, true), .Notice)
+    let notice = stage(sample_kit(.Touch, true), .Notice { pad_bottom: .None })
     assert painted(notice, over(DARK.warning_surface, DARK.card)).len() == 1u64
     assert painted(notice, DARK.warning_surface).len() == 0u64
     assert painted(stage(sample_kit(.Touch, true), .Status), over(DARK.success_surface, DARK.card)).len() == 1u64
@@ -221,5 +251,85 @@ test "a line with a tap answers over its height, a line without one stays still"
 test "the name of a group is a heading" {
     for density in [stack_ui.Density.Compact, stack_ui.Density.Touch] {
         assert named(stage(sample_kit(density), .Rows), "Account").role == HEADING
+    }
+}
+
+fn typed(mut s: stack_ui.Stage, key: ui.KeyIn, mods: ui.Mods = ui.Mods {}) -> Vec<stack_ui.Sent> {
+    s.sample.sent = []
+    s.scene.input_with(mut s.sample, .Key { key, mods }, draw, keep)
+    let _ = s.scene.step_with(s.sample, mut s.shell, ui.OutlineText {}, draw)
+    s.sample.sent.clone()
+}
+
+fn ringed(s: stack_ui.Stage) -> bool { s.scene.slab.shown.focus_anchor != ui.NO_NODE }
+
+/// The controls of this sample in the order of Tab, by what Enter sends. Each one shows its ring and answers to Space.
+fn tab_stops(move s: stack_ui.Stage, count: u64) -> Vec<stack_ui.Sent> {
+    let out: Vec<stack_ui.Sent> = []
+    for _ in 0..count {
+        assert typed(mut s, .Tab) == []
+        assert ringed(s)
+        let entered = typed(mut s, .Enter)
+        assert entered.len() == 1u64
+        assert typed(mut s, .Space) == entered
+        out.push(entered[0])
+    }
+    out
+}
+
+test "Tab reaches a button with its ring, Enter and Space press it" {
+    for density in [stack_ui.Density.Compact, stack_ui.Density.Touch] {
+        for size in [stack_ui.Size.Normal, stack_ui.Size.Small] {
+            assert tab_stops(stage(sample_kit(density), a_button(size)), 1u64) == [stack_ui.Sent.Press]
+        }
+        assert tab_stops(stage(sample_kit(density), .Notice { pad_bottom: .None }), 1u64) == [stack_ui.Sent.Press]
+    }
+}
+
+test "Tab reaches a switch with its ring, Enter and Space turn it" {
+    for density in [stack_ui.Density.Compact, stack_ui.Density.Touch] {
+        assert tab_stops(stage(sample_kit(density), .Switch { on: false }), 1u64) == [stack_ui.Sent.Turn]
+    }
+}
+
+test "Tab reaches each segmented choice with its ring, in order" {
+    for density in [stack_ui.Density.Compact, stack_ui.Density.Touch] {
+        for spread in [stack_ui.Spread.Equal, stack_ui.Spread.Fit] {
+            assert tab_stops(stage(sample_kit(density), .Segmented { spread }), 3u64)
+                == [stack_ui.Sent.Pick { at: 0u64 }, stack_ui.Sent.Pick { at: 1u64 }, stack_ui.Sent.Pick { at: 2u64 }]
+        }
+    }
+}
+
+test "Tab reaches a line with a tap and its ring, and skips a line without one" {
+    for density in [stack_ui.Density.Compact, stack_ui.Density.Touch] {
+        // A second Tab comes back to the only line with a tap.
+        assert tab_stops(stage(sample_kit(density), .Rows), 2u64) == [stack_ui.Sent.Press, stack_ui.Sent.Press]
+    }
+}
+
+test "Shift and Tab go back" {
+    let s = stage(sample_kit(.Compact), .Segmented { spread: .Equal })
+    let _ = typed(mut s, .Tab)
+    let _ = typed(mut s, .Tab)
+    let _ = typed(mut s, .Tab, ui.Mods { shift: true })
+    assert typed(mut s, .Enter) == [stack_ui.Sent.Pick { at: 0u64 }]
+}
+
+test "a disabled button is not reached by Tab" {
+    for density in [stack_ui.Density.Compact, stack_ui.Density.Touch] {
+        let s = stage(sample_kit(density), a_button(.Normal, false))
+        let _ = typed(mut s, .Tab)
+        assert !ringed(s)
+        assert typed(mut s, .Enter) == []
+    }
+}
+
+test "a press with a pointer shows no ring" {
+    for density in [stack_ui.Density.Compact, stack_ui.Density.Touch] {
+        let s = stage(sample_kit(density), a_button(.Normal))
+        let _ = pressed(mut s, "Save")
+        let _ = s.scene.step_with(s.sample, mut s.shell, ui.OutlineText {}, draw)
+        assert !ringed(s)
     }
 }
