@@ -126,6 +126,7 @@ test "a button sends its message once, and nothing when it is disabled" {
             assert named(live, "Save").role == BUTTON
             assert pressed(mut live, "Save") == [stack_ui.Sent.Press]
             let dead = stage(sample_kit(density), a_button(size, false))
+            assert named(dead, "Save").role == BUTTON
             assert (named(dead, "Save").flags & ui.DISABLED) != 0u8
             assert pressed(mut dead, "Save") == []
         }
@@ -200,6 +201,29 @@ test "a notice takes the margin it is given under its button" {
     let usual = painted(stage(sample_kit(.Touch), .Notice { pad_bottom: .None }), LIGHT.warning_surface)[0]
     let given = painted(stage(sample_kit(.Touch), .Notice { pad_bottom: .Some(8.0) }), LIGHT.warning_surface)[0]
     assert usual.h - given.h == 6.0
+}
+
+/// The outlines of the last frame that have this color.
+fn outlined(s: stack_ui.Stage, argb: u32) -> u64 {
+    let fb = ui.engine.FrameBuffers.empty()
+    fb.ensure_for(s.scene.slab.v.decl, s.scene.slab.shown)
+    ui.engine.encode_gpu(s.scene.slab.v.decl, s.scene.slab.shown, ui.tokens.Theme.Light, mut fb)
+    let c = color(argb)
+    let want = [c.r, c.g, c.b, c.a]
+    let n: u64 = 0
+    for q in fb.quads {
+        let ink = std.simd.f16x4.to_array(q.second_ink)
+        if for j in 0..4u64 { if (ink[j].to_f32() - want[j]).abs() > 0.004 { break false } } else { true } { n += 1u64 }
+    }
+    n
+}
+
+test "the outline of a notice is composed over its surface" {
+    for dark in [false, true] {
+        let p = palette(dark)
+        let s = stage(sample_kit(.Touch, dark), .Notice { pad_bottom: .None })
+        assert outlined(s, over(p.warning_border, over(p.warning_surface, p.card))) == 1u64
+    }
 }
 
 test "a dark surface is painted opaque, composed over its ground" {

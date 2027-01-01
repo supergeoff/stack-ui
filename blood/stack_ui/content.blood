@@ -64,9 +64,10 @@ pub fn notice<Msg: std.Clone>(mut v: ui.View<Msg>, k: stack_ui.Kit, key: str, co
         .Warning => p.warning_border
         .Danger => p.destructive_border
     }
+    // As in a browser, the background goes under the border.
+    let face = over(surface, under)
     let style = v.style(ui.Style {
-        bg: .Some(color(over(surface, under))), radius: m.notice_radius, border_w: m.notice_border,
-        border: .Some(color(over(edge, under))),
+        bg: .Some(color(face)), radius: m.notice_radius, border_w: m.notice_border, border: .Some(color(over(edge, face))),
     })
     let pad = ui.Insets { left: m.notice_pad_x, top: m.notice_pad_y, right: m.notice_pad_x, bottom: pad_bottom ?? m.notice_pad_y }
     v.col(key, ui.Box { gap: 6.0, pad, style }) { mut v =>

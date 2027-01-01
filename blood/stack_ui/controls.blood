@@ -59,15 +59,9 @@ priv fn compact_button<Msg: std.Clone>(mut v: ui.View<Msg>, k: stack_ui.Kit, key
         pressed_color: .Some(color(if enabled { ink.text_hover } else { ink.text })),
         pad: ui.Insets.xy(side, 4.0), focus_for: id, opacity: if enabled { 1.0 } else { OPACITY_DISABLED },
     })
-    if enabled {
-        v.button_box(key, label, w, .Fixed { pt: height }, style, move msg)
-        return
-    }
-    v.row(key, ui.Box { style, w, h: .Fixed { pt: height }, align: .Center, justify: .Center }) { mut v =>
-        v.text("label", label, ui.StyleId.none())
-    }
-    v.describe(ui.DISABLED, "")
-    v.describe_label(label)
+    // `ui` sends nothing for a disabled button, which a screen reader still announces as a button.
+    v.button_box(key, label, w, .Fixed { pt: height }, style, move msg)
+    if !enabled { v.describe(ui.DISABLED, "") }
 }
 
 priv fn touch_button<Msg: std.Clone>(mut v: ui.View<Msg>, k: stack_ui.Kit, key: str, label: str, ink: stack_ui.ButtonInk,
@@ -78,7 +72,8 @@ priv fn touch_button<Msg: std.Clone>(mut v: ui.View<Msg>, k: stack_ui.Kit, key: 
     let outer = v.style(ui.Style { opacity: if enabled { 1.0 } else { OPACITY_DISABLED } })
     // `min_h` and not a fixed height: a label that wraps in a large font makes the face taller.
     v.stack(key, ui.Box { w, min_h: hit, style: outer }) { mut v =>
-        if enabled { v.on_click(move msg) } else { v.describe(ui.DISABLED, "") }
+        v.on_click(move msg)
+        if !enabled { v.describe(ui.DISABLED, "") }
         v.col("face", ui.Box { h: .Fill, pad: ui.Insets.xy(0.0, (hit - height) / 2.0) }) { mut v =>
             let style = v.style(ui.Style {
                 bg: .Some(color(ink.rest)), pressed_bg: .Some(color(if enabled { ink.pressed } else { ink.rest })),
