@@ -1,0 +1,2 @@
+# Bibliothèque : ses composants publics servent à d'autres dépôts, rien ici ne les appelle.
+closed_world = false
