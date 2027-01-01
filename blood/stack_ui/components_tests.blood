@@ -1,0 +1,225 @@
+/// Each component in a window without a screen: its size, what a press sends and what a screen reader says.
+namespace stack_ui
+
+@derive(Copy, Eq, Show)
+enum Sent { Press, Turn, Pick { at: u64 } }
+
+enum Shown { Button { look: stack_ui.Look, size: stack_ui.Size, enabled: bool }, Switch { on: bool }, Segmented { spread: stack_ui.Spread }, Status, Notice, Rows }
+
+struct Sample { kit: stack_ui.Kit, shown: stack_ui.Shown, label: str, sent: Vec<stack_ui.Sent> }
+
+struct Node { name: str, role: u8, flags: u8, x: f32, y: f32, w: f32, h: f32 }
+
+struct Stage { sample: stack_ui.Sample, scene: ui.Scene<stack_ui.Sent>, shell: ui.FakeShell }
+
+fn sample_kit(density: stack_ui.Density, dark: bool = false, factor: f32 = 1.0) -> stack_ui.Kit {
+    kit(dark, density, stack_ui.Faces { regular: 0u8, medium: 0u8, semibold: 0u8, bold: 0u8 }, |size| size * factor)
+}
+
+fn draw(s: stack_ui.Sample, mut v: ui.View<stack_ui.Sent>) {
+    v.col("page", ui.Box { w: .Fill, h: .Hug, align: .Start }) { mut v =>
+        match s.shown {
+            .Button { look, size, enabled } => button(mut v, s.kit, "it", s.label, look, .Press, size, .Hug, enabled)
+            .Switch { on } => switch(mut v, s.kit, "it", s.label, on, .Turn)
+            .Segmented { spread } => segmented(mut v, s.kit, "it", "Theme", ["Light", "Dark", "System"], .Some(1), |at| .Pick { at }, spread)
+            .Status => status(mut v, s.kit, "it", s.label, .Success)
+            .Notice => notice(mut v, s.kit, "it", s.label, .Warning) { mut v =>
+                button(mut v, s.kit, "fix", "Retry", .Secondary, .Press, .Small)
+            }
+            .Rows => {
+                group_title(mut v, s.kit, "group", "Account")
+                list_row(mut v, s.kit, "row", .Some(.Press)) { mut v => row_texts(mut v, s.kit, "texts", s.label, "Detail") }
+                divider(mut v, s.kit, "rule")
+                list_row(mut v, s.kit, "still", .None) { mut v => row_texts(mut v, s.kit, "texts", "Version") }
+            }
+        }
+    }
+}
+
+fn keep(mut s: stack_ui.Sample, move sent: stack_ui.Sent, move cmds: ui.Cmds<stack_ui.Sent>) -> ui.Cmds<stack_ui.Sent> {
+    s.sent.push(sent)
+    move cmds
+}
+
+fn stage(move kit: stack_ui.Kit, move shown: stack_ui.Shown, label: str = "Save") -> stack_ui.Stage {
+    let sample = stack_ui.Sample { kit: move kit, shown: move shown, label: label.clone(), sent: [] }
+    let out = stack_ui.Stage { sample: move sample, scene: ui.Scene.open<stack_ui.Sent>(256, 400.0, 600.0), shell: ui.FakeShell {} }
+    let _ = out.scene.step_with(out.sample, mut out.shell, ui.OutlineText {}, draw)
+    out
+}
+
+fn nodes(s: stack_ui.Stage) -> Vec<stack_ui.Node> {
+    let found: Vec<ui.engine.A11yNode> = []
+    ui.ios.visible(s.scene, mut found)
+    let bytes = s.scene.a11y.curr.name_bytes()
+    let out: Vec<stack_ui.Node> = []
+    for n in found {
+        let at = n.label_at.to_u64()
+        out.push(stack_ui.Node { name: std.text.from_utf8_lossy(bytes[at..at + n.label_len.to_u64()]), role: n.role,
+            flags: n.flags, x: n.x, y: n.y, w: n.w, h: n.h })
+    }
+    out
+}
+
+priv const BUTTON: u8 = 7
+priv const HEADING: u8 = 5
+priv const TEXT: u8 = 6
+
+fn named(s: stack_ui.Stage, name: str) -> stack_ui.Node {
+    for n in nodes(s) { if n.name == name && n.role != TEXT { return n.clone() } }
+    for n in nodes(s) { if n.name == name { return n.clone() } }
+    stack_ui.Node { name: "", role: 0u8, flags: 0u8, x: 0.0, y: 0.0, w: 0.0, h: 0.0 }
+}
+
+/// What a press at this point of the window sends.
+fn pressed_at(mut s: stack_ui.Stage, x: f32, y: f32) -> Vec<stack_ui.Sent> {
+    s.sample.sent = []
+    s.scene.input_with(mut s.sample, .Down { x, y }, draw, keep)
+    s.scene.input_with(mut s.sample, .Up { x, y }, draw, keep)
+    s.sample.sent.clone()
+}
+
+fn pressed(mut s: stack_ui.Stage, name: str) -> Vec<stack_ui.Sent> {
+    let n = named(s, name)
+    pressed_at(mut s, n.x + n.w / 2.0, n.y + n.h / 2.0)
+}
+
+fn a_button(size: stack_ui.Size, enabled: bool = true) -> stack_ui.Shown { .Button { look: .Primary, size, enabled } }
+
+/// The rectangles of this color in the last frame.
+fn painted(s: stack_ui.Stage, argb: u32) -> Vec<ui.Rect> {
+    let fb = ui.engine.FrameBuffers.empty()
+    fb.ensure_for(s.scene.slab.v.decl, s.scene.slab.shown)
+    ui.engine.encode_gpu(s.scene.slab.v.decl, s.scene.slab.shown, ui.tokens.Theme.Light, mut fb)
+    let c = color(argb)
+    let want = [c.r * c.a, c.g * c.a, c.b * c.a, c.a]
+    let out: Vec<ui.Rect> = []
+    let quads = fb.quads.view_of()
+    for i in 0..quads.len() {
+        let fill = std.simd.f16x4.to_array(quads[i].fill)
+        let same = for j in 0..4u64 { if (fill[j].to_f32() - want[j]).abs() > 0.004 { break false } } else { true }
+        if !same { continue }
+        let r = std.simd.f32x4.to_array(quads[i].rect)
+        out.push(ui.Rect { x: r[0u64], y: r[1u64], w: r[2u64], h: r[3u64] })
+    }
+    out
+}
+
+test "a button takes the height of its density, and a small one on a phone keeps 48 to the finger" {
+    assert named(stage(sample_kit(.Compact), a_button(.Normal)), "Save").h == 32.0
+    assert named(stage(sample_kit(.Compact), a_button(.Small)), "Save").h == 28.0
+    assert named(stage(sample_kit(.Touch), a_button(.Normal)), "Save").h == 48.0
+    assert named(stage(sample_kit(.Touch), a_button(.Small)), "Save").h == 48.0
+}
+
+test "the face of a button on a phone is 44 high, 36 when it is small" {
+    let faces = painted(stage(sample_kit(.Touch), a_button(.Normal)), LIGHT.button_primary_bg)
+    assert faces.len() == 1u64
+    assert faces[0].h == 44.0
+    assert painted(stage(sample_kit(.Touch), a_button(.Small)), LIGHT.button_primary_bg)[0].h == 36.0
+}
+
+test "a button sends its message once, and nothing when it is disabled" {
+    for density in [stack_ui.Density.Compact, stack_ui.Density.Touch] {
+        for size in [stack_ui.Size.Normal, stack_ui.Size.Small] {
+            let live = stage(sample_kit(density), a_button(size))
+            assert named(live, "Save").role == BUTTON
+            assert pressed(mut live, "Save") == [stack_ui.Sent.Press]
+            let dead = stage(sample_kit(density), a_button(size, false))
+            assert (named(dead, "Save").flags & ui.DISABLED) != 0u8
+            assert pressed(mut dead, "Save") == []
+        }
+    }
+}
+
+test "a phone button answers at the very edge of its target, above its face" {
+    let s = stage(sample_kit(.Touch), a_button(.Small))
+    let n = named(s, "Save")
+    assert pressed_at(mut s, n.x + n.w / 2.0, n.y + 1.0) == [stack_ui.Sent.Press]
+}
+
+test "a label that wraps in a large font makes a phone button taller" {
+    let long = "Save every change that was made on this phone since the last time it was linked to the account"
+    let s = stage(sample_kit(.Touch, false, 2.0), a_button(.Normal), long)
+    assert named(s, long).h > 48.0
+}
+
+test "a switch says its name and its state, and its whole track takes the press" {
+    for (density, w, h) in [(stack_ui.Density.Compact, 36.0f32, 20.0f32), (stack_ui.Density.Touch, 44.0f32, 48.0f32)] {
+        for on in [false, true] {
+            let s = stage(sample_kit(density), .Switch { on })
+            let n = named(s, "Save")
+            assert n.w == w
+            assert n.h == h
+            assert ((n.flags & ui.CHECKED) != 0u8) == on
+            assert pressed_at(mut s, n.x + 1.0, n.y + h / 2.0) == [stack_ui.Sent.Turn]
+            assert pressed_at(mut s, n.x + w - 1.0, n.y + h / 2.0) == [stack_ui.Sent.Turn]
+        }
+    }
+}
+
+test "the track of a switch has the size of its density" {
+    let desktop = painted(stage(sample_kit(.Compact), .Switch { on: true }), LIGHT.primary)[0]
+    assert desktop.w == 36.0
+    assert desktop.h == 20.0
+    let phone = painted(stage(sample_kit(.Touch), .Switch { on: true }), LIGHT.primary)[0]
+    assert phone.w == 44.0
+    assert phone.h == 24.0
+}
+
+test "each segmented choice says its group, its name and whether it is chosen, and sends its rank" {
+    for (density, h) in [(stack_ui.Density.Compact, 26.0f32), (stack_ui.Density.Touch, 48.0f32)] {
+        for spread in [stack_ui.Spread.Equal, stack_ui.Spread.Within { pt: 300.0 }] {
+            let s = stage(sample_kit(density), .Segmented { spread })
+            let names = ["Theme, Light", "Theme, Dark", "Theme, System"]
+            for i in 0..names.len() {
+                let n = named(s, names[i])
+                assert n.h == h
+                assert ((n.flags & ui.CHECKED) != 0u8) == (i == 1u64)
+                assert pressed(mut s, names[i]) == [stack_ui.Sent.Pick { at: i }]
+            }
+        }
+    }
+}
+
+test "equal segments share the width" {
+    let s = stage(sample_kit(.Compact), .Segmented { spread: .Within { pt: 300.0 } })
+    assert named(s, "Theme, Light").w == 98.0
+    assert named(s, "Theme, System").w == 98.0
+}
+
+test "a notice shows its text and the button under it works" {
+    for density in [stack_ui.Density.Compact, stack_ui.Density.Touch] {
+        let s = stage(sample_kit(density), .Notice)
+        assert named(s, "Save").role == TEXT
+        assert pressed(mut s, "Retry") == [stack_ui.Sent.Press]
+    }
+}
+
+test "a dark surface is painted opaque, composed over its ground" {
+    let notice = stage(sample_kit(.Touch, true), .Notice)
+    assert painted(notice, over(DARK.warning_surface, DARK.card)).len() == 1u64
+    assert painted(notice, DARK.warning_surface).len() == 0u64
+    assert painted(stage(sample_kit(.Touch, true), .Status), over(DARK.success_surface, DARK.card)).len() == 1u64
+}
+
+test "a line with a tap answers over its height, a line without one stays still" {
+    for (density, h) in [(stack_ui.Density.Compact, 56.0f32), (stack_ui.Density.Touch, 48.0f32)] {
+        let s = stage(sample_kit(density), .Rows)
+        let title = named(s, "Save")
+        assert pressed_at(mut s, 390.0, title.y + title.h) == [stack_ui.Sent.Press]
+        let still = named(s, "Version")
+        assert pressed_at(mut s, 390.0, still.y + 2.0) == []
+        // From the middle of the last line to its top, then the rule.
+        let rule = if density is .Compact { LIGHT.desktop_line } else { LIGHT.border }
+        let line = painted(s, rule)[0]
+        assert line.h == 1.0
+        assert still.y + still.h / 2.0 - line.y - 1.0 == h / 2.0
+    }
+}
+
+test "the name of a group is a heading" {
+    for density in [stack_ui.Density.Compact, stack_ui.Density.Touch] {
+        assert named(stage(sample_kit(density), .Rows), "Account").role == HEADING
+    }
+}

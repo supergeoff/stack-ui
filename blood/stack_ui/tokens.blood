@@ -1,0 +1,305 @@
+/// The values of Stack UI. Written by `node scripts/build-tokens.mjs` from tokens.json: never edit by hand.
+namespace stack_ui
+
+/// Every color as 0xAARRGGBB. A translucent one is composed with [over] before it is drawn.
+@derive(Copy, Eq)
+pub struct Palette {
+    pub background: u32
+    pub foreground: u32
+    pub card: u32
+    pub card_foreground: u32
+    pub muted: u32
+    pub muted_foreground: u32
+    pub border: u32
+    pub input: u32
+    pub primary: u32
+    pub primary_foreground: u32
+    pub accent: u32
+    pub accent_foreground: u32
+    pub success: u32
+    pub success_surface: u32
+    pub warning: u32
+    pub warning_surface: u32
+    pub destructive: u32
+    pub destructive_surface: u32
+    pub info: u32
+    pub info_surface: u32
+    pub warning_border: u32
+    pub destructive_border: u32
+    pub focus: u32
+    pub overlay: u32
+    pub button_primary_bg: u32
+    pub button_primary_bg_hover: u32
+    pub button_primary_text: u32
+    pub button_secondary_bg: u32
+    pub button_secondary_bg_hover: u32
+    pub button_danger_bg: u32
+    pub button_danger_bg_hover: u32
+    pub button_danger_text: u32
+    pub switch_bg_off: u32
+    pub field_bg: u32
+    pub field_bg_hover: u32
+    pub field_bg_focus: u32
+    pub badge_bg: u32
+    pub desktop_chrome: u32
+    pub desktop_pane: u32
+    pub desktop_edge: u32
+    pub desktop_line: u32
+    pub desktop_outline: u32
+    pub desktop_nav_selected: u32
+    pub desktop_row_hover: u32
+    pub desktop_control: u32
+    pub desktop_control_hover: u32
+    pub desktop_thumb: u32
+    pub desktop_menu: u32
+    pub desktop_switch_off: u32
+}
+
+pub const LIGHT: stack_ui.Palette = stack_ui.Palette {
+    background: 0xFFFFFFFFu32,
+    foreground: 0xFF0B0B0Bu32,
+    card: 0xFFFFFFFFu32,
+    card_foreground: 0xFF0B0B0Bu32,
+    muted: 0xFFF3F3F3u32,
+    muted_foreground: 0xFF5C5C5Cu32,
+    border: 0xFFE2E2E2u32,
+    input: 0xFFE2E2E2u32,
+    primary: 0xFF0B0B0Bu32,
+    primary_foreground: 0xFFFFFFFFu32,
+    accent: 0xFFECECECu32,
+    accent_foreground: 0xFF0B0B0Bu32,
+    success: 0xFF05713Au32,
+    success_surface: 0xFFDCF3E5u32,
+    warning: 0xFF7C4A00u32,
+    warning_surface: 0xFFFFF1CCu32,
+    destructive: 0xFFB3130Bu32,
+    destructive_surface: 0xFFFDE4E1u32,
+    info: 0xFF1A4FC0u32,
+    info_surface: 0xFFE4EDFEu32,
+    warning_border: 0x477C4A00u32,
+    destructive_border: 0x47B3130Bu32,
+    focus: 0xFF1F5FE0u32,
+    overlay: 0x800B0B0Bu32,
+    button_primary_bg: 0xFF0B0B0Bu32,
+    button_primary_bg_hover: 0xFF2F2F2Fu32,
+    button_primary_text: 0xFFFFFFFFu32,
+    button_secondary_bg: 0xFFECECECu32,
+    button_secondary_bg_hover: 0xFFE2E2E2u32,
+    button_danger_bg: 0xFFFDE4E1u32,
+    button_danger_bg_hover: 0xFFFBD2CDu32,
+    button_danger_text: 0xFFB3130Bu32,
+    switch_bg_off: 0xFF8A8A8Au32,
+    field_bg: 0xFFECECECu32,
+    field_bg_hover: 0xFFE2E2E2u32,
+    field_bg_focus: 0xFFFFFFFFu32,
+    badge_bg: 0x0F0B0B0Bu32,
+    desktop_chrome: 0xFFF8F8F8u32,
+    desktop_pane: 0xFFFFFFFFu32,
+    desktop_edge: 0xFFECECECu32,
+    desktop_line: 0xFFECECECu32,
+    desktop_outline: 0xFFE2E2E2u32,
+    desktop_nav_selected: 0xFFECECECu32,
+    desktop_row_hover: 0xFFF8F8F8u32,
+    desktop_control: 0xFFF3F3F3u32,
+    desktop_control_hover: 0xFFECECECu32,
+    desktop_thumb: 0xFFFFFFFFu32,
+    desktop_menu: 0xFFFFFFFFu32,
+    desktop_switch_off: 0xFF8A8A8Au32,
+}
+
+pub const DARK: stack_ui.Palette = stack_ui.Palette {
+    background: 0xFF0B0B0Bu32,
+    foreground: 0xFFECECECu32,
+    card: 0xFF151515u32,
+    card_foreground: 0xFFECECECu32,
+    muted: 0xFF1C1C1Cu32,
+    muted_foreground: 0xFFA3A3A3u32,
+    border: 0x1FFFFFFFu32,
+    input: 0x26FFFFFFu32,
+    primary: 0xFFF3F3F3u32,
+    primary_foreground: 0xFF0B0B0Bu32,
+    accent: 0xFF2F2F2Fu32,
+    accent_foreground: 0xFFECECECu32,
+    success: 0xFF4CC38Au32,
+    success_surface: 0x294CC38Au32,
+    warning: 0xFFF5B83Du32,
+    warning_surface: 0x29F5B83Du32,
+    destructive: 0xFFFF7B72u32,
+    destructive_surface: 0x29FF7B72u32,
+    info: 0xFF6C9BFFu32,
+    info_surface: 0x296C9BFFu32,
+    warning_border: 0x47F5B83Du32,
+    destructive_border: 0x47FF7B72u32,
+    focus: 0xFF6C9BFFu32,
+    overlay: 0xB8000000u32,
+    button_primary_bg: 0xFFF3F3F3u32,
+    button_primary_bg_hover: 0xFFFFFFFFu32,
+    button_primary_text: 0xFF0B0B0Bu32,
+    button_secondary_bg: 0xFF242424u32,
+    button_secondary_bg_hover: 0xFF2F2F2Fu32,
+    button_danger_bg: 0x29FF7B72u32,
+    button_danger_bg_hover: 0x40FF7B72u32,
+    button_danger_text: 0xFFFF7B72u32,
+    switch_bg_off: 0xFF8A8A8Au32,
+    field_bg: 0xFF242424u32,
+    field_bg_hover: 0xFF2F2F2Fu32,
+    field_bg_focus: 0xFF151515u32,
+    badge_bg: 0x0DFFFFFFu32,
+    desktop_chrome: 0xFF0B0B0Bu32,
+    desktop_pane: 0xFF151515u32,
+    desktop_edge: 0xFF151515u32,
+    desktop_line: 0xFF242424u32,
+    desktop_outline: 0xFF2F2F2Fu32,
+    desktop_nav_selected: 0xFF1C1C1Cu32,
+    desktop_row_hover: 0xFF1C1C1Cu32,
+    desktop_control: 0xFF242424u32,
+    desktop_control_hover: 0xFF2F2F2Fu32,
+    desktop_thumb: 0xFF2F2F2Fu32,
+    desktop_menu: 0xFF1C1C1Cu32,
+    desktop_switch_off: 0xFF5C5C5Cu32,
+}
+
+/// The measures of the components, in points.
+@derive(Copy, Eq)
+pub struct Measures {
+    pub button_height: f32
+    pub button_small_height: f32
+    pub hit_height: f32
+    pub button_pad: f32
+    pub button_small_pad: f32
+    pub control_radius: f32
+    pub switch_width: f32
+    pub switch_height: f32
+    pub switch_knob: f32
+    pub segment_height: f32
+    pub segment_pad: f32
+    pub segment_radius: f32
+    pub segment_option_radius: f32
+    pub notice_radius: f32
+    pub notice_pad_x: f32
+    pub notice_pad_y: f32
+    pub notice_border: f32
+    pub row_height: f32
+    pub row_pad_x: f32
+    pub row_pad_y: f32
+    pub row_gap: f32
+    pub row_radius: f32
+}
+
+pub const COMPACT: stack_ui.Measures = stack_ui.Measures {
+    button_height: 32.0,
+    button_small_height: 28.0,
+    hit_height: 0.0,
+    button_pad: 12.0,
+    button_small_pad: 10.0,
+    control_radius: 8.0,
+    switch_width: 36.0,
+    switch_height: 20.0,
+    switch_knob: 16.0,
+    segment_height: 32.0,
+    segment_pad: 3.0,
+    segment_radius: 8.0,
+    segment_option_radius: 6.0,
+    notice_radius: 8.0,
+    notice_pad_x: 12.0,
+    notice_pad_y: 8.0,
+    notice_border: 0.0,
+    row_height: 56.0,
+    row_pad_x: 12.0,
+    row_pad_y: 9.0,
+    row_gap: 14.0,
+    row_radius: 8.0,
+}
+
+pub const TOUCH: stack_ui.Measures = stack_ui.Measures {
+    button_height: 44.0,
+    button_small_height: 36.0,
+    hit_height: 48.0,
+    button_pad: 18.0,
+    button_small_pad: 14.0,
+    control_radius: 10.0,
+    switch_width: 44.0,
+    switch_height: 24.0,
+    switch_knob: 18.0,
+    segment_height: 48.0,
+    segment_pad: 4.0,
+    segment_radius: 12.0,
+    segment_option_radius: 8.0,
+    notice_radius: 12.0,
+    notice_pad_x: 16.0,
+    notice_pad_y: 14.0,
+    notice_border: 1.0,
+    row_height: 48.0,
+    row_pad_x: 14.0,
+    row_pad_y: 12.0,
+    row_gap: 12.0,
+    row_radius: 0.0,
+}
+
+pub const SPACE_4: f32 = 4.0
+pub const SPACE_6: f32 = 6.0
+pub const SPACE_8: f32 = 8.0
+pub const SPACE_10: f32 = 10.0
+pub const SPACE_12: f32 = 12.0
+pub const SPACE_14: f32 = 14.0
+pub const SPACE_16: f32 = 16.0
+pub const SPACE_20: f32 = 20.0
+pub const SPACE_24: f32 = 24.0
+pub const SPACE_32: f32 = 32.0
+pub const SPACE_40: f32 = 40.0
+pub const SPACE_48: f32 = 48.0
+pub const RADIUS_SM: f32 = 6.0
+pub const RADIUS_INNER: f32 = 8.0
+pub const RADIUS_MD: f32 = 10.0
+pub const RADIUS_LG: f32 = 12.0
+pub const RADIUS_XL: f32 = 16.0
+pub const RADIUS_PILL: f32 = 999.0
+pub const OPACITY_DISABLED: f32 = 0.4
+pub const OPACITY_INACTIVE: f32 = 0.55
+pub const OPACITY_RETIRED: f32 = 0.78
+pub const SIDEBAR_WIDTH: f32 = 280.0
+pub const CONTENT_MAX: f32 = 1120.0
+pub const MODAL_WIDTH: f32 = 880.0
+pub const MODAL_NARROW: f32 = 680.0
+pub const CONTROL_HEIGHT: f32 = 44.0
+pub const CONTROL_HEIGHT_SM: f32 = 36.0
+pub const BADGE_HEIGHT: f32 = 26.0
+pub const TOUCH_TARGET: f32 = 48.0
+pub const ICON_TILE_SIZE: f32 = 36.0
+pub const PROGRESS_HEIGHT: f32 = 2.0
+pub const SWITCH_WIDTH: f32 = 44.0
+pub const SWITCH_HEIGHT: f32 = 24.0
+
+/// A text style. `line` is the height of a line and `tracking` the letter spacing, both in points at this size.
+@derive(Copy, Eq)
+pub struct TextStyle { pub size: f32, pub weight: u16, pub line: f32, pub tracking: f32 }
+
+pub const TITLE_PAGE: stack_ui.TextStyle = stack_ui.TextStyle { size: 32.0, weight: 700u16, line: 35.2, tracking: -0.64 }
+pub const TITLE_MODAL: stack_ui.TextStyle = stack_ui.TextStyle { size: 22.0, weight: 700u16, line: 27.5, tracking: -0.22 }
+pub const TITLE_SECTION: stack_ui.TextStyle = stack_ui.TextStyle { size: 18.0, weight: 700u16, line: 23.4, tracking: -0.18 }
+pub const TITLE_ITEM: stack_ui.TextStyle = stack_ui.TextStyle { size: 16.0, weight: 700u16, line: 20.8, tracking: 0.0 }
+pub const TITLE_GROUP: stack_ui.TextStyle = stack_ui.TextStyle { size: 15.0, weight: 700u16, line: 19.5, tracking: 0.0 }
+pub const BODY: stack_ui.TextStyle = stack_ui.TextStyle { size: 15.0, weight: 400u16, line: 22.5, tracking: 0.0 }
+pub const CONTROL: stack_ui.TextStyle = stack_ui.TextStyle { size: 15.0, weight: 600u16, line: 16.5, tracking: 0.0 }
+pub const LABEL: stack_ui.TextStyle = stack_ui.TextStyle { size: 14.0, weight: 600u16, line: 19.6, tracking: 0.0 }
+pub const CAPTION: stack_ui.TextStyle = stack_ui.TextStyle { size: 13.0, weight: 500u16, line: 18.85, tracking: 0.0 }
+pub const CAPTION_STRONG: stack_ui.TextStyle = stack_ui.TextStyle { size: 12.0, weight: 600u16, line: 14.4, tracking: 0.0 }
+pub const BODY_SM: stack_ui.TextStyle = stack_ui.TextStyle { size: 14.0, weight: 400u16, line: 20.3, tracking: 0.0 }
+pub const CONTROL_SM: stack_ui.TextStyle = stack_ui.TextStyle { size: 13.0, weight: 600u16, line: 14.3, tracking: 0.0 }
+pub const ROW_TITLE: stack_ui.TextStyle = stack_ui.TextStyle { size: 15.0, weight: 500u16, line: 19.5, tracking: 0.0 }
+pub const MICRO: stack_ui.TextStyle = stack_ui.TextStyle { size: 11.0, weight: 700u16, line: 13.2, tracking: 0.66 }
+pub const OVERLINE: stack_ui.TextStyle = stack_ui.TextStyle { size: 12.0, weight: 700u16, line: 14.4, tracking: 0.72 }
+pub const WORDMARK: stack_ui.TextStyle = stack_ui.TextStyle { size: 16.0, weight: 700u16, line: 20.0, tracking: 1.28 }
+pub const MONO: stack_ui.TextStyle = stack_ui.TextStyle { size: 13.0, weight: 400u16, line: 20.15, tracking: 0.0 }
+
+pub const COMPACT_WELCOME: stack_ui.TextStyle = stack_ui.TextStyle { size: 24.0, weight: 600u16, line: 30.0, tracking: -0.3 }
+pub const COMPACT_TITLE: stack_ui.TextStyle = stack_ui.TextStyle { size: 20.0, weight: 600u16, line: 26.0, tracking: -0.2 }
+pub const COMPACT_CRUMB: stack_ui.TextStyle = stack_ui.TextStyle { size: 20.0, weight: 500u16, line: 26.0, tracking: -0.2 }
+pub const COMPACT_DIALOG_TITLE: stack_ui.TextStyle = stack_ui.TextStyle { size: 16.0, weight: 600u16, line: 22.0, tracking: 0.0 }
+pub const COMPACT_SECTION: stack_ui.TextStyle = stack_ui.TextStyle { size: 14.0, weight: 600u16, line: 20.0, tracking: 0.0 }
+pub const COMPACT_BODY: stack_ui.TextStyle = stack_ui.TextStyle { size: 14.0, weight: 400u16, line: 22.0, tracking: 0.0 }
+pub const COMPACT_ROW: stack_ui.TextStyle = stack_ui.TextStyle { size: 14.0, weight: 500u16, line: 19.0, tracking: 0.0 }
+pub const COMPACT_CONTROL: stack_ui.TextStyle = stack_ui.TextStyle { size: 13.0, weight: 500u16, line: 18.0, tracking: 0.0 }
+pub const COMPACT_FIELD: stack_ui.TextStyle = stack_ui.TextStyle { size: 13.0, weight: 400u16, line: 18.0, tracking: 0.0 }
+pub const COMPACT_CAPTION: stack_ui.TextStyle = stack_ui.TextStyle { size: 12.0, weight: 400u16, line: 17.0, tracking: 0.0 }
+pub const COMPACT_LABEL: stack_ui.TextStyle = stack_ui.TextStyle { size: 12.0, weight: 500u16, line: 17.0, tracking: 0.0 }

@@ -1,0 +1,105 @@
+/// The colors and the fonts: what the apps had by hand before this package, and the contrasts of WCAG.
+namespace stack_ui
+
+priv const FACES: stack_ui.Faces = stack_ui.Faces { regular: 1u8, medium: 2u8, semibold: 3u8, bold: 4u8 }
+
+priv fn light_of(argb: u32) -> f32 {
+    let c = color(argb)
+    c.r * 0.2126 + c.g * 0.7152 + c.b * 0.0722
+}
+
+/// The contrast of two opaque colors, from 1 to 21.
+priv fn contrast(a: u32, b: u32) -> f32 {
+    let (x, y) = (light_of(a) + 0.05, light_of(b) + 0.05)
+    if x > y { x / y } else { y / x }
+}
+
+test "a translucent surface over the dark card gives the colors a browser shows" {
+    let p = palette(true)
+    assert over(p.success_surface, p.card) == 0xFF1E3128u32
+    assert over(p.warning_surface, p.card) == 0xFF392F1Bu32
+    assert over(p.destructive_surface, p.card) == 0xFF3B2524u32
+    assert over(p.button_danger_bg_hover, p.card) == 0xFF502F2Cu32
+    assert over(p.info_surface, p.card) == 0xFF232B3Bu32
+}
+
+test "the same surface follows the ground it is on" {
+    let p = palette(true)
+    assert over(p.warning_surface, p.background) == 0xFF312713u32
+    assert over(p.destructive_surface, p.background) == 0xFF321D1Cu32
+}
+
+test "an opaque color hides its ground, a clear one leaves it" {
+    assert over(0xFF123456u32, 0xFFFFFFFFu32) == 0xFF123456u32
+    assert over(0x00FFFFFFu32, 0xFF123456u32) == 0xFF123456u32
+}
+
+test "the contrast of black and white is 21, which checks the measure itself" {
+    assert (contrast(0xFF000000u32, 0xFFFFFFFFu32) - 21.0).abs() < 0.01
+}
+
+/// Every text and ground that the components pair.
+priv fn pairs(k: stack_ui.Kit) -> Vec<(str, u32, u32)> {
+    let p = k.palette
+    let out: Vec<(str, u32, u32)> = []
+    for ground in [p.card, p.background] {
+        for look in [stack_ui.Look.Primary, stack_ui.Look.Secondary, stack_ui.Look.Danger] {
+            let ink = button_ink(k, look, ground)
+            out.push(("button $look", ink.text, ink.rest))
+            out.push(("button $look pressed", ink.text_hover, ink.pressed))
+        }
+        let ghost = button_ink(k, .Ghost, ground)
+        out.push(("ghost", ghost.text, ground))
+        out.push(("ghost pressed", ghost.text_hover, ghost.pressed))
+        for tone in [stack_ui.Tone.Neutral, stack_ui.Tone.Info, stack_ui.Tone.Success, stack_ui.Tone.Warning, stack_ui.Tone.Danger] {
+            let (ink, surface) = tone_ink(k, tone)
+            out.push(("state $tone", ink, over(surface, ground)))
+            out.push(("bare state $tone", ink, ground))
+            out.push(("notice $tone", p.foreground, over(surface, ground)))
+        }
+    }
+    match k.density {
+        .Compact => {
+            out.push(("choice", p.muted_foreground, p.desktop_control))
+            out.push(("choice hovered", p.foreground, p.desktop_control_hover))
+            out.push(("chosen", p.foreground, p.desktop_thumb))
+            out.push(("row hovered", p.muted_foreground, p.desktop_row_hover))
+        }
+        .Touch => {
+            out.push(("choice", p.muted_foreground, p.muted))
+            out.push(("chosen", p.foreground, p.card))
+            out.push(("row pressed", p.foreground, p.accent))
+        }
+    }
+    out
+}
+
+test "every text of the components reaches 4.5 to 1 in both themes and both densities" {
+    let weak: Vec<str> = []
+    for dark in [false, true] {
+        for density in [stack_ui.Density.Compact, stack_ui.Density.Touch] {
+            for (name, ink, ground) in pairs(kit(dark, density, FACES, |size| size)) {
+                let ratio = contrast(ink, ground)
+                if ratio < 4.5 { weak.push("$density, dark $dark, $name: $ratio") }
+            }
+        }
+    }
+    assert weak == []
+}
+
+test "a weight takes the slot the app gave it" {
+    assert font(BODY, FACES, |size| size).face == 1u8
+    assert font(ROW_TITLE, FACES, |size| size).face == 2u8
+    assert font(CONTROL, FACES, |size| size).face == 3u8
+    assert font(TITLE_PAGE, FACES, |size| size).face == 4u8
+}
+
+test "the line and the tracking grow with the size the user asked for" {
+    let plain = font(TITLE_PAGE, FACES, |size| size)
+    let doubled = font(TITLE_PAGE, FACES, |size| size * 2.0)
+    assert plain.size_pt == 32.0
+    assert doubled.size_pt == 64.0
+    assert (doubled.line_height - plain.line_height * 2.0).abs() < 0.001
+    assert (doubled.letter_spacing - plain.letter_spacing * 2.0).abs() < 0.001
+    assert plain.letter_spacing < 0.0
+}

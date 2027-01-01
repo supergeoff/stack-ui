@@ -1,8 +1,10 @@
 #!/usr/bin/env node
-// Compile tokens.json en tokens.css, sans dépendance : `node scripts/build-tokens.mjs`.
+// Compile tokens.json en tokens.css et en paquets Blood, sans dépendance : `node scripts/build-tokens.mjs`.
+// Avec `--check`, n'écrit rien et sort en erreur si un fichier généré n'est pas à jour.
 // Même mise en page que celle de la page Design System, plus un bloc qui suit le réglage du système
 // quand <html> n'a pas d'attribut data-theme (le thème « Système », sans JavaScript).
 import { readFileSync, writeFileSync } from "node:fs";
+import { renderTokens, renderWeb } from "./blood.mjs";
 
 const root = new URL("../", import.meta.url);
 const tokens = JSON.parse(readFileSync(new URL("tokens.json", root), "utf8"));
@@ -73,5 +75,27 @@ for (const group of tokens.type.groups) {
   }
 }
 
-writeFileSync(new URL("tokens.css", root), out.join("\n") + "\n");
-console.log(`tokens.css : ${out.length} lignes`);
+const read = (path) => readFileSync(new URL(path, root), "utf8");
+const tokensCss = out.join("\n") + "\n";
+const files = {
+  "tokens.css": tokensCss,
+  "blood/stack_ui/tokens.blood": renderTokens(tokens),
+  "blood/stack_ui_web/sheet.blood": renderWeb({
+    tokensCss,
+    bundleCss: read("components/bundle.css"),
+    font: readFileSync(new URL("fonts/Figtree-Variable.ttf", root)),
+    licence: read("fonts/OFL.txt"),
+  }),
+};
+
+if (process.argv.includes("--check")) {
+  const late = Object.entries(files).filter(([path, text]) => read(path) !== text).map(([path]) => path);
+  if (late.length > 0) {
+    console.error(`À régénérer avec \`node scripts/build-tokens.mjs\` : ${late.join(", ")}`);
+    process.exit(1);
+  }
+  console.log("Les fichiers générés sont à jour.");
+} else {
+  for (const [path, text] of Object.entries(files)) writeFileSync(new URL(path, root), text);
+  console.log(`Écrits : ${Object.keys(files).join(", ")}`);
+}

@@ -1,0 +1,46 @@
+name: version
+
+# Les tests se jouent pendant le développement. Ils sont rejoués une seule fois ici, sur l'étiquette que les projets importent.
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  BLOOD_VERSION: 0.0.28
+  BLOOD_SHA256: 6722f48ec0407017595c0539682077132385607710f1657e3766884a6483365b
+
+jobs:
+  tests:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Contrôler que l'étiquette porte la version des paquets
+        if: github.ref_type == 'tag'
+        run: |
+          for package in stack_ui stack_ui_web; do
+            grep -qF "version: \"${GITHUB_REF_NAME#v}\"" "blood/$package/package.blood"
+          done
+
+      - name: Installer Blood
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/blood.tar.gz" "https://github.com/anomalyco/blood/releases/download/v${BLOOD_VERSION}/blood-${BLOOD_VERSION}-linux-x86_64.tar.gz"
+          echo "${BLOOD_SHA256}  $RUNNER_TEMP/blood.tar.gz" | sha256sum -c -
+          mkdir -p "$HOME/blood"
+          tar -xzf "$RUNNER_TEMP/blood.tar.gz" -C "$HOME/blood"
+          echo "$HOME/blood" >> "$GITHUB_PATH"
+
+      - name: Fichiers générés et tests
+        run: |
+          node scripts/build-tokens.mjs --check
+          node --test scripts/*.test.mjs
+          blood pkg fetch
+          blood check
+          blood test

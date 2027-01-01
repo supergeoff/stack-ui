@@ -1,0 +1,21 @@
+/// The sheet against the files it is written from, and the font against its source.
+namespace stack_ui_web
+
+test "the sheet is tokens.css then bundle.css, with the address of the font" {
+    provide { std.sys.SystemFs } {
+        let tokens = std.sys.Fs.read_text("tokens.css")?
+        let bundle = std.sys.Fs.read_text("components/bundle.css")?
+        assert tokens_css("fonts/Figtree-Variable.ttf") == tokens
+        assert sheet("fonts/Figtree-Variable.ttf") == "$tokens\n$bundle"
+        let served = sheet("/fonts/Figtree-Variable.ttf?v=1")
+        assert served.contains("url(\"/fonts/Figtree-Variable.ttf?v=1\")")
+        assert !served.contains("url(\"fonts/")
+    }
+}
+
+test "the font is the file of the repository, and its licence goes with it" {
+    provide { std.sys.SystemFs } {
+        assert font() == std.sys.Fs.read("fonts/Figtree-Variable.ttf")?
+        assert FONT_LICENCE == std.sys.Fs.read_text("fonts/OFL.txt")?
+    }
+}

@@ -1,0 +1,222 @@
+/// Buttons, switches and segmented choices. Each one keeps the drawing of its density: plain boxes that `ui` colors
+/// under a pointer, or a face inside a larger target for a finger.
+namespace stack_ui
+
+@derive(Copy, Eq, Show)
+pub enum Look { Primary, Secondary, Danger, Ghost }
+
+@derive(Copy, Eq, Show)
+pub enum Size { Normal, Small }
+
+/// The colors of a button: at rest, pressed or hovered, its text, and its text once hovered.
+priv struct ButtonInk { rest: u32, pressed: u32, text: u32, text_hover: u32 }
+
+priv fn button_ink(k: stack_ui.Kit, look: stack_ui.Look, ground: u32) -> stack_ui.ButtonInk {
+    let p = k.palette
+    let (rest, pressed) = match k.density {
+        .Compact => (p.desktop_control, p.desktop_control_hover)
+        .Touch => (p.button_secondary_bg, p.button_secondary_bg_hover)
+    }
+    match look {
+        .Primary => stack_ui.ButtonInk { rest: p.button_primary_bg, pressed: p.button_primary_bg_hover,
+            text: p.button_primary_text, text_hover: p.button_primary_text }
+        .Secondary => stack_ui.ButtonInk { rest, pressed, text: p.foreground, text_hover: p.foreground }
+        .Danger => stack_ui.ButtonInk { rest: over(p.button_danger_bg, ground), pressed: over(p.button_danger_bg_hover, ground),
+            text: p.button_danger_text, text_hover: p.button_danger_text }
+        .Ghost => stack_ui.ButtonInk { rest: 0u32, pressed: if k.density is .Compact { p.desktop_row_hover } else { p.accent },
+            text: p.muted_foreground, text_hover: p.foreground }
+    }
+}
+
+/// A button. `ground` is the color under it, the card when it is not given. A button that is not `enabled` sends
+/// nothing, is announced as dimmed and fades.
+pub fn button<Msg: std.Clone>(mut v: ui.View<Msg>, k: stack_ui.Kit, key: str, label: str, look: stack_ui.Look, move msg: Msg,
+    size: stack_ui.Size = .Normal, w: ui.Sizing = .Hug, enabled: bool = true, ground: Option<u32> = .None) {
+    let ink = button_ink(k, look, ground ?? k.palette.card)
+    match k.density {
+        .Compact => compact_button(mut v, k, key, label, ink, move msg, size, w, enabled)
+        .Touch => touch_button(mut v, k, key, label, ink, move msg, size, w, enabled)
+    }
+}
+
+priv fn button_measures(k: stack_ui.Kit, size: stack_ui.Size) -> (f32, f32, ui.Font) {
+    match size {
+        .Normal => (k.measures.button_height, k.measures.button_pad, k.texts.button)
+        .Small => (k.measures.button_small_height, k.measures.button_small_pad, k.texts.button_small)
+    }
+}
+
+priv fn compact_button<Msg: std.Clone>(mut v: ui.View<Msg>, k: stack_ui.Kit, key: str, label: str, ink: stack_ui.ButtonInk,
+    move msg: Msg, size: stack_ui.Size, w: ui.Sizing, enabled: bool) {
+    let (height, side, text) = button_measures(k, size)
+    let id = v.scope_id().child(key)
+    // The 4 pt above and below keep the text box under the height where `ui` wraps it as a paragraph.
+    let style = v.style(ui.Style {
+        font: text, bg: .Some(color(ink.rest)), color: .Some(color(ink.text)), radius: k.measures.control_radius,
+        hover_bg: .Some(color(if enabled { ink.pressed } else { ink.rest })),
+        pressed_bg: .Some(color(if enabled { ink.pressed } else { ink.rest })),
+        hover_color: .Some(color(if enabled { ink.text_hover } else { ink.text })),
+        pressed_color: .Some(color(if enabled { ink.text_hover } else { ink.text })),
+        pad: ui.Insets.xy(side, 4.0), focus_for: id, opacity: if enabled { 1.0 } else { OPACITY_DISABLED },
+    })
+    if enabled {
+        v.button_box(key, label, w, .Fixed { pt: height }, style, move msg)
+        return
+    }
+    v.row(key, ui.Box { style, w, h: .Fixed { pt: height }, align: .Center, justify: .Center }) { mut v =>
+        v.text("label", label, ui.StyleId.none())
+    }
+    v.describe(ui.DISABLED, "")
+    v.describe_label(label)
+}
+
+priv fn touch_button<Msg: std.Clone>(mut v: ui.View<Msg>, k: stack_ui.Kit, key: str, label: str, ink: stack_ui.ButtonInk,
+    move msg: Msg, size: stack_ui.Size, w: ui.Sizing, enabled: bool) {
+    let (height, side, text) = button_measures(k, size)
+    let hit = k.measures.hit_height
+    let outer = v.style(ui.Style { opacity: if enabled { 1.0 } else { OPACITY_DISABLED } })
+    // `min_h` and not a fixed height: a label that wraps in a large font makes the face taller.
+    v.stack(key, ui.Box { w, min_h: hit, style: outer }) { mut v =>
+        if enabled { v.on_click(move msg) } else { v.describe(ui.DISABLED, "") }
+        v.col("face", ui.Box { h: .Fill, pad: ui.Insets.xy(0.0, (hit - height) / 2.0) }) { mut v =>
+            let style = v.style(ui.Style {
+                bg: .Some(color(ink.rest)), pressed_bg: .Some(color(if enabled { ink.pressed } else { ink.rest })),
+                inherit_hover: true, radius: k.measures.control_radius,
+            })
+            v.rect("fill", ui.Box { h: .Fill, style })
+        }
+        v.col("text", ui.Box { h: .Fill, justify: .Center, pad: ui.Insets.xy(side, 0.0) }) { mut v =>
+            let style = v.style(ui.Style { color: .Some(color(ink.text)), font: text, text_align: .Some(.Center) })
+            v.text_box("label", label, .Fill, .Hug, style)
+        }
+    }
+}
+
+/// An invisible button over the whole control, named `label`.
+priv fn press<Msg: std.Clone>(mut v: ui.View<Msg>, label: str, radius: f32, move msg: Msg) {
+    let id = v.scope_id().child("press")
+    // The name is not drawn: a tiny font keeps it from making the control taller.
+    let style = v.style(ui.Style {
+        color: .Some(ui.Color.clear()), bg: .Some(ui.Color.clear()), hover_bg: .Some(ui.Color.clear()),
+        pressed_bg: .Some(ui.Color.clear()), font: ui.Font.sized(1.0, 0u8), radius, focus_for: id,
+    })
+    v.button_box("press", label, .Fill, .Fill, style, move msg)
+}
+
+/// An on or off setting, named `label` to a screen reader. The whole track takes the press.
+pub fn switch<Msg: std.Clone>(mut v: ui.View<Msg>, k: stack_ui.Kit, key: str, label: str, on: bool, move msg: Msg) {
+    let p = k.palette
+    let m = k.measures
+    let off = if k.density is .Compact { p.desktop_switch_off } else { p.switch_bg_off }
+    let knob = match k.density {
+        .Compact => if on { p.primary_foreground } else { LIGHT.primary_foreground }
+        .Touch => p.card
+    }
+    let track_style = v.style(ui.Style { bg: .Some(color(if on { p.primary } else { off })), radius: m.switch_height / 2.0 })
+    let knob_style = v.style(ui.Style { bg: .Some(color(knob)), radius: m.switch_knob / 2.0 })
+    let height = std.num.max<f32>(m.switch_height, m.hit_height)
+    v.stack(key, ui.Box { w: .Fixed { pt: m.switch_width }, h: .Fixed { pt: height } }) { mut v =>
+        v.col("middle", ui.Box { h: .Fill, justify: .Center }) { mut v =>
+            v.row("track", ui.Box { style: track_style, h: .Fixed { pt: m.switch_height }, align: .Center,
+                justify: if on { .End } else { .Start },
+                pad: ui.Insets.all((m.switch_height - m.switch_knob) / 2.0) }) { mut v =>
+                v.rect("knob", ui.Box { w: .Fixed { pt: m.switch_knob }, h: .Fixed { pt: m.switch_knob }, style: knob_style })
+            }
+        }
+        press(mut v, label, m.switch_height / 2.0, move msg)
+        v.describe_switch(on)
+    }
+}
+
+/// How wide the options of a segmented choice are.
+@derive(Copy)
+pub enum Spread {
+    /// Equal parts of the room.
+    Equal
+    /// Equal parts of this width.
+    Within { pt: f32 }
+    /// Each one as wide as its name.
+    Fit
+}
+
+/// Choices side by side, one selected at most. `group` comes before each name for a screen reader when it is not
+/// empty, as `ui` cannot name a group.
+pub fn segmented<Msg: std.Clone>(mut v: ui.View<Msg>, k: stack_ui.Kit, key: str, group: str, options: [str], selected: Option<u64>,
+    pick: |u64| -> Msg, spread: stack_ui.Spread = .Equal) {
+    if options.len() == 0u64 { return }
+    match k.density {
+        .Compact => compact_segmented(mut v, k, key, group, options, selected, pick, spread)
+        .Touch => touch_segmented(mut v, k, key, group, options, selected, pick, spread)
+    }
+}
+
+priv fn option_name(group: str, name: str) -> str { if group.is_empty() { name.clone() } else { "$group, $name" } }
+
+priv fn compact_segmented<Msg: std.Clone>(mut v: ui.View<Msg>, k: stack_ui.Kit, key: str, group: str, options: [str],
+    selected: Option<u64>, pick: |u64| -> Msg, spread: stack_ui.Spread) {
+    let p = k.palette
+    let m = k.measures
+    let text = ui.Font { ..k.texts.choice }
+    let track = v.style(ui.Style { radius: m.segment_radius, pad: ui.Insets.all(m.segment_pad), bg: .Some(color(p.desktop_control)) })
+    let w: ui.Sizing = match spread {
+        .Equal => .Fill
+        .Within { pt } => .Fixed { pt }
+        .Fit => .Hug
+    }
+    v.row(key, ui.Box { style: track, w, h: .Fixed { pt: m.segment_height }, align: .Center }) { mut v =>
+        for i in 0..options.len() {
+            let on = selected == .Some(i)
+            let style = v.style(ui.Style {
+                font: text, text_align: .Some(.Center), radius: m.segment_option_radius,
+                bg: .Some(if on { color(p.desktop_thumb) } else { ui.Color.clear() }),
+                hover_bg: .Some(color(if on { p.desktop_thumb } else { p.desktop_control_hover })),
+                pressed_bg: .Some(color(if on { p.desktop_thumb } else { p.desktop_control_hover })),
+                color: .Some(color(if on { p.foreground } else { p.muted_foreground })),
+                hover_color: .Some(color(p.foreground)),
+            })
+            let option_w: ui.Sizing = if spread is .Fit { .Fixed { pt: v.measure_text(options[i], text) + 28.0 } } else { .Fill }
+            v.button_box(options[i], options[i], option_w, .Fill, style, pick(i))
+            v.describe_radio(on)
+            v.describe_label(option_name(group, options[i]))
+        }
+    }
+}
+
+priv fn touch_segmented<Msg: std.Clone>(mut v: ui.View<Msg>, k: stack_ui.Kit, key: str, group: str, options: [str],
+    selected: Option<u64>, pick: |u64| -> Msg, spread: stack_ui.Spread) {
+    let p = k.palette
+    let m = k.measures
+    let track = v.style(ui.Style { bg: .Some(color(p.muted)), radius: m.segment_radius })
+    let w: ui.Sizing = match spread {
+        .Equal => .Fill
+        .Within { pt } => .Fixed { pt }
+        .Fit => .Hug
+    }
+    v.row(key, ui.Box { w, pad: ui.Insets.xy(m.segment_pad, 0.0), style: track }) { mut v =>
+        for i in 0..options.len() {
+            let on = selected == .Some(i)
+            let option_w: ui.Sizing = if spread is .Fit { .Hug } else { .Fill }
+            v.stack_ix(i, ui.Box { w: option_w, min_h: m.segment_height }) { mut v =>
+                v.col("face", ui.Box { h: .Fill, pad: ui.Insets.xy(2.0, m.segment_pad) }) { mut v =>
+                    if on {
+                        let style = v.style(ui.Style {
+                            bg: .Some(color(p.card)), radius: m.segment_option_radius, border_w: 1.0,
+                            border: .Some(color(over(p.border, p.card))),
+                        })
+                        v.rect("fill", ui.Box { h: .Fill, style })
+                    }
+                }
+                v.col("text", ui.Box { h: .Fill, justify: .Center, pad: ui.Insets.xy(4.0, 0.0) }) { mut v =>
+                    let style = v.style(ui.Style {
+                        color: .Some(color(if on { p.foreground } else { p.muted_foreground })), font: k.texts.choice,
+                        text_align: .Some(.Center),
+                    })
+                    v.text_box("label", options[i], .Fill, .Hug, style)
+                    v.decorative()
+                }
+                press(mut v, option_name(group, options[i]), m.segment_option_radius, pick(i))
+                v.describe_radio(on)
+            }
+        }
+    }
+}

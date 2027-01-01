@@ -1,0 +1,130 @@
+/// Texts, states, notices and lists.
+namespace stack_ui
+
+@derive(Copy, Eq, Show)
+pub enum Tone { Neutral, Info, Success, Warning, Danger }
+
+/// The text of a state and the surface under it.
+priv fn tone_ink(k: stack_ui.Kit, tone: stack_ui.Tone) -> (u32, u32) {
+    let p = k.palette
+    match tone {
+        .Neutral => (p.muted_foreground, if k.density is .Compact { p.desktop_control } else { p.muted })
+        .Info => (p.info, p.info_surface)
+        .Success => (p.success, p.success_surface)
+        .Warning => (p.warning, p.warning_surface)
+        .Danger => (p.destructive, p.destructive_surface)
+    }
+}
+
+/// A text that wraps in the width of its container.
+pub fn paragraph<Msg: std.Clone>(mut v: ui.View<Msg>, key: str, content: str, font: ui.Font, argb: u32, center: bool = false) {
+    let style = v.style(ui.Style {
+        color: .Some(color(argb)), font, text_align: if center { .Some(.Center) } else { .None },
+    })
+    v.text_box(key, content, .Fill, .Hug, style)
+}
+
+/// A short state on one line: a dot and a text on a desktop, a pill on a phone.
+pub fn status<Msg: std.Clone>(mut v: ui.View<Msg>, k: stack_ui.Kit, key: str, label: str, tone: stack_ui.Tone,
+    ground: Option<u32> = .None) {
+    let p = k.palette
+    let (ink, surface) = tone_ink(k, tone)
+    if k.density is .Touch {
+        let style = v.style(ui.Style { bg: .Some(color(over(surface, ground ?? p.card))), radius: BADGE_HEIGHT / 2.0 })
+        v.row(key, ui.Box { w: .Hug, min_h: BADGE_HEIGHT, align: .Center, pad: ui.Insets.xy(10.0, 3.0), style }) { mut v =>
+            let text = v.style(ui.Style { color: .Some(color(ink)), font: k.texts.status })
+            // One line tall: `ui` ends with an ellipsis the line that does not fit.
+            v.text_box("label", label, .Hug, .Fixed { pt: k.texts.status.line_height }, text)
+        }
+        return
+    }
+    v.row(key, ui.Box { w: .Hug, h: .Hug, align: .Center, gap: 6.0 }) { mut v =>
+        if !(tone is .Neutral) {
+            let dot = v.style(ui.Style { bg: .Some(color(ink)), radius: 3.0 })
+            v.rect("dot", ui.Box { style: dot, w: .Fixed { pt: 6.0 }, h: .Fixed { pt: 6.0 } })
+        }
+        // A success speaks by its dot alone, so that a list of finished items stays quiet.
+        let text = v.style(ui.Style { color: .Some(color(if tone is .Success { p.muted_foreground } else { ink })), font: k.texts.status })
+        v.text("label", label, text)
+    }
+}
+
+/// A message in the page. `more` draws what goes under the text, a button most often.
+pub fn notice<Msg: std.Clone>(mut v: ui.View<Msg>, k: stack_ui.Kit, key: str, content: str, tone: stack_ui.Tone,
+    more: |mut ui.View<Msg>| -> (), ground: Option<u32> = .None) {
+    let p = k.palette
+    let m = k.measures
+    let under = ground ?? p.card
+    let (_, surface) = tone_ink(k, tone)
+    let edge = match tone {
+        .Neutral => surface
+        .Info => faded(p.info)
+        .Success => faded(p.success)
+        .Warning => p.warning_border
+        .Danger => p.destructive_border
+    }
+    let style = v.style(ui.Style {
+        bg: .Some(color(over(surface, under))), radius: m.notice_radius, border_w: m.notice_border,
+        border: .Some(color(over(edge, under))),
+    })
+    v.col(key, ui.Box { gap: 6.0, pad: ui.Insets.xy(m.notice_pad_x, m.notice_pad_y), style }) { mut v =>
+        let quiet = k.density is .Compact && tone is .Neutral
+        paragraph(mut v, "text", content, k.texts.notice, if quiet { p.muted_foreground } else { p.foreground })
+        more(mut v)
+    }
+}
+
+/// An opaque color at 28 %, as the outline of a notice.
+priv fn faded(argb: u32) -> u32 { (argb & 0xFFFFFFu32) | 0x47000000u32 }
+
+/// A line of a list, whose `body` draws the content. It is a button when `tap` is given. `pad_y` replaces the
+/// margin above and below, for a line that holds a control taller than its text.
+pub fn list_row<Msg: std.Clone>(mut v: ui.View<Msg>, k: stack_ui.Kit, key: str, move tap: Option<Msg>,
+    body: |mut ui.View<Msg>| -> (), pad_y: Option<f32> = .None, align: ui.Align = .Center) {
+    let m = k.measures
+    let p = k.palette
+    let clear = ui.Color.clear()
+    let (hover, pressed) = match k.density {
+        .Compact => (color(p.desktop_row_hover), color(p.desktop_row_hover))
+        .Touch => (clear, if tap is .Some(_) { color(p.accent) } else { clear })
+    }
+    let style = v.style(ui.Style { bg: .Some(clear), hover_bg: .Some(hover), pressed_bg: .Some(pressed), radius: m.row_radius })
+    v.row(key, ui.Box { style, w: .Fill, h: .Hug, min_h: m.row_height, align, gap: m.row_gap,
+        pad: ui.Insets.xy(m.row_pad_x, pad_y ?? m.row_pad_y) }) { mut v =>
+        if move tap is .Some(msg) { v.on_click(move msg) }
+        body(mut v)
+    }
+}
+
+/// The title of a line and its detail, which take the room that is left.
+pub fn row_texts<Msg: std.Clone>(mut v: ui.View<Msg>, k: stack_ui.Kit, key: str, title: str, detail: str = "") {
+    v.col(key, ui.Box {}) { mut v =>
+        paragraph(mut v, "title", title, k.texts.row_title, k.palette.foreground)
+        if !detail.is_empty() { paragraph(mut v, "detail", detail, k.texts.row_detail, k.palette.muted_foreground) }
+    }
+}
+
+/// The rule between two lines of a list. On a desktop it stops at the margins of the lines.
+pub fn divider<Msg: std.Clone>(mut v: ui.View<Msg>, k: stack_ui.Kit, key: str) {
+    let p = k.palette
+    let (argb, side): (u32, f32) = match k.density {
+        .Compact => (p.desktop_line, k.measures.row_pad_x)
+        .Touch => (over(p.border, p.card), 0.0)
+    }
+    let style = v.style(ui.Style { bg: .Some(color(argb)) })
+    v.row(key, ui.Box { w: .Fill, h: .Fixed { pt: 1.0 }, pad: ui.Insets.xy(side, 0.0) }) { mut v =>
+        v.rect("line", ui.Box { h: .Fill, style })
+    }
+    v.decorative()
+}
+
+/// The name over a group of lines, announced as a heading. `top` is the room above it.
+pub fn group_title<Msg: std.Clone>(mut v: ui.View<Msg>, k: stack_ui.Kit, key: str, title: str, top: f32 = 0.0) {
+    let side: f32 = if k.density is .Compact { k.measures.row_pad_x } else { SPACE_4 }
+    let bottom: f32 = if k.density is .Compact { SPACE_4 } else { 0.0 }
+    let style = v.style(ui.Style { color: .Some(color(k.palette.muted_foreground)), font: k.texts.group_title })
+    v.col(key, ui.Box { w: .Fill, h: .Hug, pad: ui.Insets { left: side, top, right: side, bottom } }) { mut v =>
+        v.text_box("text", title, .Fill, .Hug, style)
+        v.describe_heading()
+    }
+}

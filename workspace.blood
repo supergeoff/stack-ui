@@ -1,0 +1,4 @@
+Workspace {
+    toolchain: "0.0.28"
+    members: ["blood/stack_ui", "blood/stack_ui_web"]
+}

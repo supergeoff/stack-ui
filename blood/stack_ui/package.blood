@@ -1,0 +1,10 @@
+/// The colors, measures and native components of Stack UI, drawn with `ui`.
+Package {
+    name: "stack_ui"
+    version: "1.0.0"
+    caps: []
+    deps: [
+        Dep { name: "ui", source: .Blood, allow_ffi: true, allow_callbacks: ["blood_ui_live_relayout_cb"] }
+    ]
+    test_deps: [Dep { name: "ui.tokens", source: .Blood }]
+}

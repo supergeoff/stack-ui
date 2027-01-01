@@ -1,0 +1,102 @@
+/// What every component takes: a theme, a density and the fonts.
+namespace stack_ui
+
+@derive(Copy, Eq, Show)
+pub enum Density {
+    /// A desktop window, under a pointer.
+    Compact
+    /// A phone, under a finger.
+    Touch
+}
+
+/// The slots of `ui` where the app registered Figtree, by weight.
+@derive(Copy, Eq)
+pub struct Faces { pub regular: u8, pub medium: u8, pub semibold: u8, pub bold: u8 }
+
+/// The fonts of the components, already at the size the user asked for.
+pub struct Texts {
+    pub button: ui.Font
+    pub button_small: ui.Font
+    pub choice: ui.Font
+    pub status: ui.Font
+    pub notice: ui.Font
+    pub row_title: ui.Font
+    pub row_detail: ui.Font
+    pub group_title: ui.Font
+}
+
+pub struct Kit {
+    pub dark: bool
+    pub density: stack_ui.Density
+    pub palette: stack_ui.Palette
+    pub measures: stack_ui.Measures
+    pub texts: stack_ui.Texts
+}
+
+pub fn palette(dark: bool) -> stack_ui.Palette { if dark { DARK } else { LIGHT } }
+
+pub fn measures(density: stack_ui.Density) -> stack_ui.Measures {
+    match density {
+        .Compact => COMPACT
+        .Touch => TOUCH
+    }
+}
+
+/// The kit of one frame. `scaled` turns a size into points: an Android app passes the font scale of the system,
+/// any other app `|size| size`.
+pub fn kit(dark: bool, density: stack_ui.Density, faces: stack_ui.Faces, scaled: |f32| -> f32) -> stack_ui.Kit {
+    let texts = match density {
+        .Compact => stack_ui.Texts {
+            button: font(COMPACT_CONTROL, faces, scaled), button_small: font(COMPACT_CONTROL, faces, scaled),
+            choice: font(COMPACT_CONTROL, faces, scaled), status: tabular(font(COMPACT_LABEL, faces, scaled)),
+            notice: font(COMPACT_FIELD, faces, scaled), row_title: font(COMPACT_ROW, faces, scaled),
+            row_detail: font(COMPACT_CAPTION, faces, scaled), group_title: font(COMPACT_LABEL, faces, scaled),
+        }
+        .Touch => stack_ui.Texts {
+            button: font(CONTROL, faces, scaled), button_small: font(CONTROL_SM, faces, scaled),
+            choice: font(CONTROL_SM, faces, scaled), status: font(CAPTION_STRONG, faces, scaled),
+            notice: font(BODY_SM, faces, scaled), row_title: font(ROW_TITLE, faces, scaled),
+            row_detail: font(CAPTION, faces, scaled), group_title: font(OVERLINE, faces, scaled),
+        }
+    }
+    stack_ui.Kit { dark, density, palette: palette(dark), measures: measures(density), texts }
+}
+
+pub fn face(faces: stack_ui.Faces, weight: u16) -> u8 {
+    if weight >= 700u16 { faces.bold } else if weight >= 600u16 { faces.semibold } else if weight >= 500u16 {
+        faces.medium
+    } else {
+        faces.regular
+    }
+}
+
+/// A style of tokens.blood as a font. The line and the tracking grow with the size.
+pub fn font(s: stack_ui.TextStyle, faces: stack_ui.Faces, scaled: |f32| -> f32) -> ui.Font {
+    let size = scaled(s.size)
+    let grown = size / s.size
+    ui.Font {
+        size_pt: size, scale: size / 13.0, face: face(faces, s.weight), explicit_face: true,
+        line_height: s.line * grown, trim_line_height: false, letter_spacing: s.tracking * grown,
+    }
+}
+
+priv fn tabular(move f: ui.Font) -> ui.Font { ui.Font { tabular_digits: true, ..f } }
+
+/// `top` over `base`, as a browser composes them: `ui` blends in linear light, where a pale translucent color over
+/// a dark one comes out too bright. `base` is opaque.
+pub fn over(top: u32, base: u32) -> u32 {
+    let alpha = (top >> 24u32).to_f32() / 255.0
+    let out = 255u32
+    for shift in [16u32, 8u32, 0u32] {
+        let t = ((top >> shift) & 255u32).to_f32()
+        let b = ((base >> shift) & 255u32).to_f32()
+        out = (out << 8u32) | (b + (t - b) * alpha + 0.5).to_u32()
+    }
+    out
+}
+
+/// The color of `ui` for a color of the palette.
+pub fn color(argb: u32) -> ui.Color {
+    ui.Color.srgb(((argb >> 16u32) & 255u32).to_u8(), ((argb >> 8u32) & 255u32).to_u8(), (argb & 255u32).to_u8(),
+        (argb >> 24u32).to_f32() / 255.0)
+}

@@ -177,7 +177,7 @@ button, input, select, textarea { font: inherit; }
 
 .brand-wordmark img, .brand-wordmark svg { display: block; width: 32px; height: 32px; }
 
-/* La marque de dictée est un carré presque noir : en sombre, un liseré qui suit sa forme la dessine. */
+/* Une marque en carré presque noir : en sombre, un liseré qui suit sa forme la dessine. */
 [data-theme="dark"] .brand-wordmark img { filter: drop-shadow(0 0 1px #ffffff99); }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme]) .brand-wordmark img { filter: drop-shadow(0 0 1px #ffffff99); }
@@ -254,18 +254,28 @@ button, input, select, textarea { font: inherit; }
   cursor: pointer;
   font-size: 13px;
   font-weight: 600;
+  text-decoration: none;
   transition: background 0.18s cubic-bezier(0.2, 0, 0, 1), color 0.18s cubic-bezier(0.2, 0, 0, 1);
 }
 
 .theme-option:hover,
 .segmented-option:hover { color: var(--foreground); }
 
+/* Un choix est un bouton (`aria-pressed`), un lien (`aria-current`) ou un label autour d'un bouton radio. */
 .theme-option[aria-pressed="true"],
-.segmented-option[aria-pressed="true"] {
+.theme-option[aria-current="true"],
+.segmented-option[aria-pressed="true"],
+.segmented-option[aria-current="true"],
+.segmented-option:has(:checked) {
   background: var(--card);
   color: var(--foreground);
   box-shadow: var(--shadow-pressed);
 }
+
+.segmented-option:has(:focus-visible) { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+/* Texte réservé aux lecteurs d'écran, comme le nom d'un bouton radio que son label remplace à l'écran. */
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 .theme-option svg,
 .segmented-option svg { display: block; width: 15px; height: 15px; }

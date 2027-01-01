@@ -2,8 +2,9 @@
   "name": "stack-ui",
   "private": true,
   "type": "module",
-  "description": "Design system commun du MCP une application, de une application et de dictée.",
+  "description": "Design system pour des outils web et des applications natives.",
   "scripts": {
-    "build": "node scripts/build-tokens.mjs"
+    "build": "node scripts/build-tokens.mjs",
+    "test": "node --test scripts/*.test.mjs"
   }
 }
