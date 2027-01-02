@@ -1,4 +1,4 @@
-name: version
+name: release
 
 # Les tests se jouent pendant le développement. Ils sont rejoués une seule fois ici, sur l'étiquette que les projets importent.
 on:
